@@ -218,7 +218,7 @@ npm run build:linux
 
 📍 India  
 🌐 **Website:** [www.ChevronNexus.com](https://www.ChevronNexus.com)  
-📧 **Privacy Office:** [Mr. Ray_Mond@outlook.com](mailto:Mr. Ray_Mond@outlook.com)  
+📧 **Privacy Office:** [Mr.Ray_Mond@outlook.com](mailto:Mr.Ray_Mond@outlook.com)  
 ⚖️ **Legal Counsel:** [BlackflagR1@hotmail.com](mailto:BlackflagR1@hotmail.com)  
 
 ---
