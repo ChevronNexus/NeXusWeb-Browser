@@ -507,12 +507,13 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               </button>
 
               <button
-                onClick={handleLaunchUpgrader}
+                onClick={handleCheckUpdates}
+                disabled={checkingUpdate}
                 className="glass-btn glass-btn-primary"
                 style={{ fontSize: 12, padding: '7px 16px' }}
               >
                 <Download size={14} />
-                <span>Run Setup & Upgrader</span>
+                <span>{checkingUpdate ? 'Checking…' : 'Check for Updates'}</span>
               </button>
             </div>
           </div>
