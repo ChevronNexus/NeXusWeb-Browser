@@ -61,6 +61,15 @@ const DOH_PROVIDERS = [
   { id: 'custom',     name: 'Custom Upstream DoH URL', url: '' },
 ]
 
+const VALID_SECTION_IDS = new Set(
+  NAV_ITEMS.filter(item => item.id && item.id !== 'about').map(item => item.id)
+)
+
+function normalizeSettingsSection(section) {
+  if (section === 'about') return 'updates'
+  return VALID_SECTION_IDS.has(section) ? section : 'privacy'
+}
+
 export default function SettingsPanel({
   onClose,
   initialSection = 'privacy',
@@ -72,7 +81,7 @@ export default function SettingsPanel({
   onNavigate,
   onToast,
 }) {
-  const [activeSection, setActiveSection] = useState(initialSection)
+  const [activeSection, setActiveSection] = useState(() => normalizeSettingsSection(initialSection))
   const [searchQuery, setSearchQuery] = useState('')
   const [settings, setSettings] = useState({
     searchEngine: { id: 'duckduckgo', name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q={query}' },
@@ -230,6 +239,10 @@ export default function SettingsPanel({
       onToast?.('Error: ' + e.message, 'error')
     }
   }
+
+  useEffect(() => {
+    setActiveSection(normalizeSettingsSection(initialSection))
+  }, [initialSection])
 
   useEffect(() => {
     window.nexus?.settings?.get?.().then(s => {

@@ -1273,8 +1273,8 @@ export default function App() {
           <AboutPanel
             onClose={handleClosePanel}
             onOpenShortcuts={() => togglePanel('help')}
-            onOpenSettings={() => {
-              setSettingsSection('about')
+            onOpenSettings={(section) => {
+              setSettingsSection(section === 'about' ? 'updates' : (section || 'updates'))
               togglePanel('settings')
             }}
             onOpenWelcomeTour={() => setShowWelcomeModal(true)}
