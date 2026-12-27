@@ -2358,8 +2358,10 @@ ipcMain.handle('chrome-extension-open-popup', (event, extId) => {
     backgroundColor: '#0a0d14',
     webPreferences: {
       session: session.defaultSession,
-      contextIsolation: false,
-      sandbox: false,
+      preload: path.join(__dirname, 'extensionPopupPreload.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
       devTools: true,
     },
   })
@@ -2367,37 +2369,35 @@ ipcMain.handle('chrome-extension-open-popup', (event, extId) => {
   const popupShim = `
   (function() {
     if (!window.chrome) window.chrome = {};
-    if (!window.chrome.proxy) {
+    if (!window.chrome.proxy && window.__nexusExtProxy) {
       const listeners = new Set();
       let cur = { mode: 'direct' };
-      const secret = '${PROXY_BRIDGE_SECRET}';
+      const bridge = window.__nexusExtProxy;
       window.chrome.proxy = {
         settings: {
           set: function(details, cb) {
-            cur = details.value || { mode: 'direct' };
-            fetch('http://127.0.0.1:49152/set-proxy', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-nexus-auth': secret },
-              body: JSON.stringify(cur)
-            }).catch(function(e) { console.error('Proxy fetch failed:', e); });
-            if (typeof cb === 'function') cb();
-            listeners.forEach(function(fn) { try { fn({ value: cur }); } catch(e){} });
-            return Promise.resolve(true);
+            cur = (details && details.value) || { mode: 'direct' };
+            return bridge.set(cur).then(function() {
+              if (typeof cb === 'function') cb();
+              listeners.forEach(function(fn) { try { fn({ value: cur }); } catch(e){} });
+              return true;
+            }).catch(function(e) { console.error('Proxy bridge failed:', e); return false; });
           },
           get: function(details, cb) {
-            const res = { value: cur, levelOfControl: 'controlled_by_this_extension' };
-            if (typeof cb === 'function') cb(res);
-            return Promise.resolve(res);
+            return bridge.get().then(function(val) {
+              cur = val || cur;
+              const res = { value: cur, levelOfControl: 'controlled_by_this_extension' };
+              if (typeof cb === 'function') cb(res);
+              return res;
+            });
           },
           clear: function(details, cb) {
             cur = { mode: 'direct' };
-            fetch('http://127.0.0.1:49152/set-proxy', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-nexus-auth': secret },
-              body: JSON.stringify(cur)
-            }).catch(function(e) {});
-            if (typeof cb === 'function') cb();
-            return Promise.resolve(true);
+            return bridge.clear().then(function() {
+              if (typeof cb === 'function') cb();
+              listeners.forEach(function(fn) { try { fn({ value: cur }); } catch(e){} });
+              return true;
+            }).catch(function() { return false; });
           },
           onChange: {
             addListener: function(fn) { listeners.add(fn); },
@@ -2419,6 +2419,36 @@ ipcMain.handle('chrome-extension-open-popup', (event, extId) => {
   })
 
   return { success: true, url: popupUrl }
+})
+
+let currentExtPopupProxy = { mode: 'direct' }
+
+async function applyExtensionProxyFromPopup(event, val) {
+  if (!extensionPopupWindow || extensionPopupWindow.isDestroyed() || event.sender !== extensionPopupWindow.webContents) {
+    throw new Error('Unauthorized extension proxy call')
+  }
+  const safeVal = (val && typeof val === 'object') ? val : { mode: 'direct' }
+  const electronProxy = convertChromeProxyToElectronProxy(safeVal)
+  currentExtPopupProxy = safeVal
+  await session.defaultSession.setProxy(electronProxy)
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send('vpn-proxy-applied', {
+        active: electronProxy.mode !== 'direct',
+        config: electronProxy,
+      })
+    }
+  }
+  return { success: true }
+}
+
+ipcMain.handle('ext-popup-proxy-set', (event, val) => applyExtensionProxyFromPopup(event, val))
+ipcMain.handle('ext-popup-proxy-clear', (event) => applyExtensionProxyFromPopup(event, { mode: 'direct' }))
+ipcMain.handle('ext-popup-proxy-get', (event) => {
+  if (!extensionPopupWindow || extensionPopupWindow.isDestroyed() || event.sender !== extensionPopupWindow.webContents) {
+    throw new Error('Unauthorized extension proxy call')
+  }
+  return currentExtPopupProxy
 })
 
 ipcMain.handle('extensions-get', () => getExtensions())
