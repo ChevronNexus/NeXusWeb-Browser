@@ -92,9 +92,11 @@ namespace NeXusWeb.Uninstaller
                         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
                         string[] dataFolders = new string[] {
+                            Path.Combine(appData, "nexusweb-v10-5-5"),
                             Path.Combine(appData, "nexusweb-v10-5"),
                             Path.Combine(appData, "nexusweb-v9"),
                             Path.Combine(appData, "NeXusWeb"),
+                            Path.Combine(localAppData, "nexusweb-v10-5-5"),
                             Path.Combine(localAppData, "nexusweb-v10-5"),
                             Path.Combine(localAppData, "nexusweb-v9"),
                             Path.Combine(localAppData, "NeXusWeb")
@@ -111,32 +113,37 @@ namespace NeXusWeb.Uninstaller
                     catch { }
                 }
 
-                // 5. Generate self-deleting cleanup script for install folder
-                string tempBat = Path.Combine(Path.GetTempPath(), "nexus_uninstall_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".bat");
-                string scriptContent = string.Format(
-                    "@echo off\r\n" +
-                    "timeout /t 1 /nobreak >nul\r\n" +
-                    ":retry\r\n" +
-                    "rmdir /s /q \"{0}\" >nul 2>&1\r\n" +
-                    "if exist \"{0}\" (\r\n" +
-                    "    timeout /t 1 /nobreak >nul\r\n" +
-                    "    goto retry\r\n" +
-                    ")\r\n" +
-                    "del /f /q \"%~f0\" >nul 2>&1\r\n",
-                    installDir
-                );
-
-                File.WriteAllText(tempBat, scriptContent, Encoding.ASCII);
-
-                var psi = new ProcessStartInfo
+                // 5. Generate self-deleting cleanup script for install folder (guard against drive roots)
+                string fullInstallDir = Path.GetFullPath(installDir).TrimEnd('\\', '/');
+                if (fullInstallDir.Length > 3 && !string.Equals(fullInstallDir, Path.GetPathRoot(fullInstallDir).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase) &&
+                    fullInstallDir.IndexOf("NeXusWeb", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    FileName = "cmd.exe",
-                    Arguments = "/c \"" + tempBat + "\"",
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                };
-                Process.Start(psi);
+                    string tempBat = Path.Combine(Path.GetTempPath(), "nexus_uninstall_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".bat");
+                    string scriptContent = string.Format(
+                        "@echo off\r\n" +
+                        "timeout /t 1 /nobreak >nul\r\n" +
+                        ":retry\r\n" +
+                        "rmdir /s /q \"{0}\" >nul 2>&1\r\n" +
+                        "if exist \"{0}\" (\r\n" +
+                        "    timeout /t 1 /nobreak >nul\r\n" +
+                        "    goto retry\r\n" +
+                        ")\r\n" +
+                        "del /f /q \"%~f0\" >nul 2>&1\r\n",
+                        fullInstallDir
+                    );
+
+                    File.WriteAllText(tempBat, scriptContent, Encoding.ASCII);
+
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "cmd.exe",
+                        Arguments = "/c \"" + tempBat + "\"",
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                        WindowStyle = ProcessWindowStyle.Hidden
+                    };
+                    Process.Start(psi);
+                }
             }
             catch { }
         }
@@ -174,14 +181,20 @@ namespace NeXusWeb.Uninstaller
                 string[] targets = new[]
                 {
                     Path.Combine(desktop, "NeXusWeb.lnk"),
+                    Path.Combine(desktop, "NeXusWeb V10.5.5.lnk"),
+                    Path.Combine(desktop, "NeXusWeb V10.5.lnk"),
                     Path.Combine(desktop, "NeXusWeb V10.lnk"),
                     Path.Combine(desktop, "NeXusWeb V9.lnk"),
                     Path.Combine(desktop, "NeXusWeb V8.lnk"),
                     Path.Combine(startMenu, "NeXusWeb.lnk"),
+                    Path.Combine(startMenu, "NeXusWeb V10.5.5.lnk"),
+                    Path.Combine(startMenu, "NeXusWeb V10.5.lnk"),
                     Path.Combine(startMenu, "NeXusWeb V10.lnk"),
                     Path.Combine(startMenu, "NeXusWeb V9.lnk"),
                     Path.Combine(startMenu, "NeXusWeb V8.lnk"),
                     Path.Combine(startMenu, "Chevron Nexus Software", "NeXusWeb.lnk"),
+                    Path.Combine(startMenu, "Chevron Nexus Software", "NeXusWeb V10.5.5.lnk"),
+                    Path.Combine(startMenu, "Chevron Nexus Software", "NeXusWeb V10.5.lnk"),
                     Path.Combine(startMenu, "Chevron Nexus Software", "NeXusWeb V10.lnk"),
                     Path.Combine(startMenu, "Chevron Nexus Software", "NeXusWeb V9.lnk"),
                     Path.Combine(commonStartMenu, "NeXusWeb.lnk")
@@ -209,10 +222,12 @@ namespace NeXusWeb.Uninstaller
         {
             try
             {
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NeXusWeb-V10.5.5", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NeXusWeb-V10.5", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NeXusWeb-V9", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NeXusWeb-V8", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\ChevronNexus\NeXusWeb", false);
+                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Clients\StartMenuInternet\NeXusWeb-V10.5.5", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Clients\StartMenuInternet\NeXusWeb-V10.5", false);
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Clients\StartMenuInternet\NeXusWeb-V9", false);
             }
