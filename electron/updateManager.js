@@ -92,7 +92,8 @@ class UpdateManager {
       }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume()
-          return this.fetchJson(res.headers.location, redirectsLeft - 1).then(resolve).catch(reject)
+          const nextUrl = new URL(res.headers.location, url).toString()
+          return this.fetchJson(nextUrl, redirectsLeft - 1).then(resolve).catch(reject)
         }
         if (res.statusCode < 200 || res.statusCode >= 300) {
           res.resume()
@@ -124,10 +125,22 @@ class UpdateManager {
       const hasUpdate = isNewerVersion(this.currentVersion, latestVer)
 
       let chosenAsset = null
+      let manifestAsset = null
       if (Array.isArray(release.assets)) {
         chosenAsset = release.assets.find(a => a.name.endsWith('.exe') && /setup/i.test(a.name))
-          || release.assets.find(a => a.name.endsWith('.exe'))
+          || release.assets.find(a => a.name.endsWith('.exe') && !/uninstall|updater/i.test(a.name))
           || release.assets.find(a => a.name.endsWith('.zip'))
+        manifestAsset = release.assets.find(a => /^setup-manifest\.json$/i.test(a.name))
+      }
+
+      let expectedSha256 = extractSha256FromText(release.body)
+      if (!expectedSha256 && manifestAsset?.browser_download_url) {
+        try {
+          const manifest = await this.fetchJson(manifestAsset.browser_download_url)
+          if (manifest?.setupSha256 && /^[a-f0-9]{64}$/i.test(manifest.setupSha256)) {
+            expectedSha256 = manifest.setupSha256.toLowerCase()
+          }
+        } catch (e) {}
       }
 
       this.updateInfo = {
@@ -138,7 +151,7 @@ class UpdateManager {
         releaseNotes: release.body || 'No release notes provided for this version.',
         publishedAt: release.published_at,
         htmlUrl: release.html_url,
-        expectedSha256: extractSha256FromText(release.body),
+        expectedSha256,
         asset: chosenAsset ? {
           name: chosenAsset.name,
           size: chosenAsset.size,
@@ -184,6 +197,7 @@ class UpdateManager {
       this.notifyWindows('updater-status-changed', { status: 'error', error: err.message })
       return errorResult
     }
+    this.activeFileStream = null
   }
 
   cancelDownload() {
@@ -192,8 +206,19 @@ class UpdateManager {
       try { this.activeRequest.destroy() } catch (e) {}
       this.activeRequest = null
     }
-    if (this.downloadedFilePath && fs.existsSync(this.downloadedFilePath)) {
-      try { fs.unlinkSync(this.downloadedFilePath) } catch (e) {}
+    const targetToDelete = this.downloadedFilePath
+    if (this.activeFileStream) {
+      const stream = this.activeFileStream
+      this.activeFileStream = null
+      try {
+        stream.close(() => {
+          if (targetToDelete && fs.existsSync(targetToDelete)) {
+            try { fs.unlinkSync(targetToDelete) } catch (e) {}
+          }
+        })
+      } catch (e) {}
+    } else if (targetToDelete && fs.existsSync(targetToDelete)) {
+      try { fs.unlinkSync(targetToDelete) } catch (e) {}
     }
     this.status = 'idle'
     this.notifyWindows('updater-status-changed', { status: 'idle', canceled: true })
@@ -221,6 +246,7 @@ class UpdateManager {
       this.downloadedFilePath = destination
 
       const fileStream = fs.createWriteStream(destination)
+      this.activeFileStream = fileStream
       let downloadedBytes = 0
       let totalBytes = this.updateInfo?.asset?.size || 0
       const startTime = Date.now()
@@ -230,6 +256,7 @@ class UpdateManager {
         if (settled) return
         settled = true
         this.activeRequest = null
+        this.activeFileStream = null
         fileStream.close(() => {
           fs.unlink(destination, () => {})
         })
@@ -254,7 +281,8 @@ class UpdateManager {
           }
           if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
             response.resume()
-            return downloadFile(response.headers.location, redirectsLeft - 1)
+            const nextUrl = new URL(response.headers.location, url).toString()
+            return downloadFile(nextUrl, redirectsLeft - 1)
           }
           if (response.statusCode < 200 || response.statusCode >= 300) {
             response.resume()
@@ -289,6 +317,7 @@ class UpdateManager {
             fileStream.end(async () => {
               if (settled) return
               this.activeRequest = null
+              this.activeFileStream = null
               try {
                 const expectedHash = this.updateInfo?.expectedSha256
                 const actualHash = await sha256File(destination)

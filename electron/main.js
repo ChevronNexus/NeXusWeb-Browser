@@ -2301,10 +2301,11 @@ ipcMain.handle('updater-install', async (_, installerPath) => {
 
 ipcMain.handle('updater-get-state', () => {
   return {
+    ...(updateManager.updateInfo || {}),
     status: updateManager.status,
     currentVersion: updateManager.currentVersion,
     updateInfo: updateManager.updateInfo,
-    downloadedFilePath: updateManager.downloadedFilePath
+    downloadedFilePath: updateManager.downloadedFilePath,
   }
 })
 
