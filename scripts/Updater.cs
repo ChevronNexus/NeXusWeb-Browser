@@ -67,6 +67,7 @@ namespace NeXusWeb.Updater
             Thread.Sleep(500);
 
             // 2. Perform Extraction / Binary Replacement if sourcePath provided
+            bool updateSucceeded = true;
             if (!string.IsNullOrEmpty(sourcePath) && File.Exists(sourcePath))
             {
                 try
@@ -85,6 +86,14 @@ namespace NeXusWeb.Updater
                         if (proc != null)
                         {
                             proc.WaitForExit();
+                            if (proc.ExitCode != 0)
+                            {
+                                updateSucceeded = false;
+                                File.WriteAllText(
+                                    Path.Combine(Path.GetTempPath(), "nexus_update_error.log"),
+                                    "Installer exited with code " + proc.ExitCode
+                                );
+                            }
                         }
                     }
                     else if (sourcePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
@@ -95,24 +104,26 @@ namespace NeXusWeb.Updater
                 }
                 catch (Exception ex)
                 {
+                    updateSucceeded = false;
                     File.WriteAllText(Path.Combine(Path.GetTempPath(), "nexus_update_error.log"), ex.ToString());
                 }
             }
 
-            // 3. Clean up source file
-            if (!string.IsNullOrEmpty(sourcePath))
+            // 3. Clean up source file only when update succeeded
+            if (updateSucceeded && !string.IsNullOrEmpty(sourcePath))
             {
                 try { File.Delete(sourcePath); } catch { }
             }
 
-            // 4. Launch the updated application
-            if (File.Exists(launchExe))
+            // 4. Launch the updated application (auto-detect renamed exe such as NeXusWeb-V11.exe)
+            string exeToLaunch = ResolveUpdatedExecutable(targetDir, launchExe);
+            if (!string.IsNullOrEmpty(exeToLaunch) && File.Exists(exeToLaunch))
             {
                 try
                 {
                     Process.Start(new ProcessStartInfo
                     {
-                        FileName = launchExe,
+                        FileName = exeToLaunch,
                         Arguments = "--updated",
                         UseShellExecute = true
                     });
@@ -120,7 +131,84 @@ namespace NeXusWeb.Updater
                 catch { }
             }
 
-            return 0;
+            return updateSucceeded ? 0 : 1;
+        }
+
+        private static string ResolveUpdatedExecutable(string targetDir, string preferredExe)
+        {
+            // Check newest NeXusWeb*.exe inside targetDir first (handles v10.5.5 -> v11.x rename)
+            string found = FindNewestBrowserExe(targetDir);
+            if (!string.IsNullOrEmpty(found))
+            {
+                return found;
+            }
+
+            if (!string.IsNullOrEmpty(preferredExe) && File.Exists(preferredExe))
+            {
+                return preferredExe;
+            }
+
+            // Also scan %LOCALAPPDATA%\ChevronNexus\ for a newer major version folder (e.g. NeXusWeb-V11)
+            try
+            {
+                string chevronRoot = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ChevronNexus"
+                );
+                if (Directory.Exists(chevronRoot))
+                {
+                    string[] dirs = Directory.GetDirectories(chevronRoot, "NeXusWeb*");
+                    DateTime bestTime = DateTime.MinValue;
+                    string bestExe = null;
+                    foreach (string dir in dirs)
+                    {
+                        string candidate = FindNewestBrowserExe(dir);
+                        if (!string.IsNullOrEmpty(candidate))
+                        {
+                            DateTime wt = File.GetLastWriteTimeUtc(candidate);
+                            if (wt > bestTime)
+                            {
+                                bestTime = wt;
+                                bestExe = candidate;
+                            }
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(bestExe)) return bestExe;
+                }
+            }
+            catch { }
+
+            return preferredExe;
+        }
+
+        private static string FindNewestBrowserExe(string dir)
+        {
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return null;
+            try
+            {
+                string[] files = Directory.GetFiles(dir, "NeXusWeb*.exe");
+                DateTime bestTime = DateTime.MinValue;
+                string best = null;
+                foreach (string f in files)
+                {
+                    string name = Path.GetFileName(f).ToLowerInvariant();
+                    if (name.Contains("setup") || name.Contains("uninstall") || name.Contains("updater"))
+                    {
+                        continue;
+                    }
+                    DateTime wt = File.GetLastWriteTimeUtc(f);
+                    if (wt > bestTime)
+                    {
+                        bestTime = wt;
+                        best = f;
+                    }
+                }
+                return best;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static void ExtractZip(string zipPath, string extractPath)
