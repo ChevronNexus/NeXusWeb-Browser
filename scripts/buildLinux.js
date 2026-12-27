@@ -1,6 +1,6 @@
 const fs = require('fs')
 const path = require('path')
-const { execSync } = require('child_process')
+const { execFileSync } = require('child_process')
 const AdmZip = require('adm-zip')
 
 console.log('=================================================================')
@@ -13,43 +13,57 @@ const appLinuxDir = path.join(distLinuxDir, 'NeXusWeb-linux-x64')
 const desktopFile = path.join(rootDir, 'nexusweb.desktop')
 const installSh = path.join(rootDir, 'scripts', 'install-linux.sh')
 
-try { execSync('taskkill /F /IM "electron.exe" /T 2>nul', { stdio: 'ignore' }) } catch (e) {}
-try { execSync('taskkill /F /IM "NeXusWeb.exe" /T 2>nul', { stdio: 'ignore' }) } catch (e) {}
+const isWin = process.platform === 'win32'
+const npmBin = isWin ? 'npm.cmd' : 'npm'
+const npxBin = isWin ? 'npx.cmd' : 'npx'
+
+function removeDirSafe(dirPath) {
+  if (fs.existsSync(dirPath)) {
+    fs.rmSync(dirPath, { recursive: true, force: true })
+  }
+}
+
+if (isWin) {
+  for (const img of ['electron.exe', 'NeXusWeb.exe']) {
+    try {
+      execFileSync('taskkill', ['/F', '/IM', img, '/T'], { stdio: 'ignore' })
+    } catch (e) {}
+  }
+}
 
 // 1. Ensure dist-linux directory exists
-if (!fs.existsSync(distLinuxDir)) {
-  fs.mkdirSync(distLinuxDir, { recursive: true })
-}
-if (fs.existsSync(appLinuxDir)) {
-  try {
-    execSync(`rd /s /q "${appLinuxDir}" 2>nul`, { stdio: 'ignore' })
-  } catch (e) {}
-}
+fs.mkdirSync(distLinuxDir, { recursive: true })
+removeDirSafe(appLinuxDir)
 
 // 2. Build Vite Frontend
 console.log('\n[1/4] Building Vite Frontend (React 18 + Design System)...')
-execSync('npm run build:vite', { cwd: rootDir, stdio: 'inherit' })
+execFileSync(npmBin, ['run', 'build:vite'], { cwd: rootDir, stdio: 'inherit', shell: isWin })
 
 // 3. Package Electron for Linux x64
 console.log('\n[2/4] Packaging NeXusWeb for Linux x64 (Electron 28.3.3)...')
 const tempOutDir = path.join(rootDir, 'dist-linux-pkg')
-if (fs.existsSync(tempOutDir)) {
-  try { execSync(`rd /s /q "${tempOutDir}" 2>nul`, { stdio: 'ignore' }) } catch (e) {}
-}
+removeDirSafe(tempOutDir)
 
-const packCmd = `npx electron-packager . "NeXusWeb" --platform=linux --arch=x64 --icon="src/assets/logo.png" --electron-version=28.3.3 --out="dist-linux-pkg" --overwrite --asar --ignore="^/(dist-electron|dist-linux|dist-linux-pkg|dist-android|android|scripts|locales|resources|\\.git|\\.vite)(/|$)|\\.(exe|dll|pak|dat|bin|cer)$"`
-execSync(packCmd, { cwd: rootDir, stdio: 'inherit' })
+const ignorePattern = '^/(dist-electron|dist-linux|dist-linux-pkg|dist-android|android|scripts|locales|resources|\\.git|\\.vite)(/|$)|\\.(exe|dll|pak|dat|bin|cer)$'
+const packArgs = [
+  'electron-packager',
+  '.',
+  'NeXusWeb',
+  '--platform=linux',
+  '--arch=x64',
+  '--icon=src/assets/logo.png',
+  '--electron-version=28.3.3',
+  '--out=dist-linux-pkg',
+  '--overwrite',
+  '--asar',
+  isWin ? `--ignore="${ignorePattern}"` : `--ignore=${ignorePattern}`,
+]
+execFileSync(npxBin, packArgs, { cwd: rootDir, stdio: 'inherit', shell: isWin })
 
 const packagedApp = path.join(tempOutDir, 'NeXusWeb-linux-x64')
-if (fs.existsSync(appLinuxDir)) {
-  try { execSync(`rd /s /q "${appLinuxDir}" 2>nul`, { stdio: 'ignore' }) } catch (e) {}
-}
-try {
-  fs.cpSync(packagedApp, appLinuxDir, { recursive: true })
-} catch (e) {
-  execSync(`xcopy /E /I /Y "${packagedApp}" "${appLinuxDir}"`, { stdio: 'ignore' })
-}
-try { fs.rmSync(tempOutDir, { recursive: true, force: true }) } catch (e) {}
+removeDirSafe(appLinuxDir)
+fs.cpSync(packagedApp, appLinuxDir, { recursive: true })
+removeDirSafe(tempOutDir)
 
 // 4. Copy Desktop Entry & Installer Scripts
 console.log('\n[3/4] Copying Linux desktop integration & launcher scripts...')
