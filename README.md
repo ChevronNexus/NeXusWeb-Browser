@@ -22,7 +22,7 @@
   <b>V10.5.5</b> is the final, hardened <b>Electron 28 (Chromium 120)</b> release — featuring lean packaging, DPAPI-encrypted local secrets, offline RFC 6238 2FA, WebSocket sync, sanitized Reader View, real tab hibernation, and honest Low-RAM telemetry — as development shifts to <b>NeXusWeb V11</b>.
 </p>
 
-[**Website**](https://www.ChevronNexus.com) • [**Releases**](https://github.com/ChevronNexus/NeXusWeb-Browser/releases) • [**V10.5.5 Highlights**](#-v1055-final-electron-edition-highlights) • [**Prototypes Matrix**](#-complete-prototype-evolution-matrix-v1-to-v1055) • [**V11 Roadmap**](#-whats-next-nexusweb-v11) • [**Privacy Policy**](Prototype%20Versions/V10/Privacy%20Policy.txt) • [**Terms**](Prototype%20Versions/V10/Terms&Conditions.txt)
+[**Website**](https://www.ChevronNexus.com) • [**Releases**](https://github.com/ChevronNexus/NeXusWeb-Browser/releases) • [**V10.5.5 Highlights**](#-v1055-final-electron-edition-highlights) • [**Prototypes Matrix**](#-complete-prototype-evolution-matrix-v1-to-v1055) • [**V11 Roadmap**](#-whats-next-nexusweb-v11) • [**Privacy Policy**](docs/Privacy%20Policy.txt) • [**Terms**](docs/Terms&Conditions.txt)
 
 </div>
 
@@ -58,7 +58,7 @@ NeXusWeb is built around **local-first digital sovereignty**:
 
 ## 📜 Complete Prototype Evolution Matrix (V1 to V10.5.5)
 
-Across the project's Electron era, NeXusWeb evolved through 10 prototype generations *(latest Electron source in this repository: [`Prototype Versions/V10/V10.5.5/`](Prototype%20Versions/V10/V10.5.5))*:
+Across the project's Electron era, NeXusWeb evolved through 10 prototype generations *(this repository hosts the clean **V10.5.5** source at root; earlier prototype snapshots remain preserved in git history)*:
 
 | Prototype | Version | Major Features & Architectural Milestones |
 | :--- | :--- | :--- |
@@ -132,7 +132,7 @@ Across the project's Electron era, NeXusWeb evolved through 10 prototype generat
 
 ## 🧭 What's Next: NeXusWeb V11
 
-**V10.5.5** closes out the Electron line. **NeXusWeb V11** is being planned to eliminate both of Electron's core trade-offs — **outdated embedded Chromium / Google Sign-In blocks** and **multi-process RAM overhead** — by moving away from Electron 28 to a modern evergreen browser architecture (see [`Prototype Versions/V10/info.txt`](Prototype%20Versions/V10/info.txt) for early NSS-A notes).
+**V10.5.5** closes out the Electron line. **NeXusWeb V11** is being planned to eliminate both of Electron's core trade-offs — **outdated embedded Chromium / Google Sign-In blocks** and **multi-process RAM overhead** — by moving away from Electron 28 to a modern evergreen browser architecture (see [`docs/info.txt`](docs/info.txt) for early NSS-A notes).
 
 ---
 
@@ -142,22 +142,19 @@ Across the project's Electron era, NeXusWeb evolved through 10 prototype generat
 NeXusWeb-Browser/
 ├── .github/                  # Issue/PR templates & Windows build workflow (V10.5.5)
 ├── assets/                   # Banner & brand logos
-├── Prototype Versions/
-│   ├── V2/ – V5/             # Early prototype source snapshots
-│   ├── V7/                   # V7.0.0 notes & V7.1.0 source
-│   └── V10/
-│       ├── V10.0.0/          # V10.0.0 electron backend snapshot
-│       ├── V10.5.5/          # Final Electron Edition (complete source)
-│       ├── info.txt
-│       ├── Privacy Policy.txt
-│       └── Terms&Conditions.txt
-├── Stable Versions/
-│   ├── V6.5.0/               # Stable V6.5.0 source & launcher
-│   └── V7.1.0/               # V7.1.0 release notes
+├── docs/                     # info.txt, Privacy Policy & Terms & Conditions
+├── electron/                 # Main process, IPC, sync engine, adblock, vault & DoH
+├── scripts/                  # Packaging, C# installer/updater/uninstaller & signing scripts
+├── src/                      # React 18 UI components, assets, styles & utils
+├── capacitor.config.json     # Android packaging config
 ├── CONTRIBUTING.md
+├── index.html
 ├── LICENSE
+├── nexusweb.desktop          # Linux desktop entry
+├── package.json
 ├── README.md
-└── SECURITY.md
+├── SECURITY.md
+└── vite.config.js
 ```
 
 ---
@@ -172,7 +169,7 @@ NeXusWeb-Browser/
 ### 1. Clone & Run
 ```bash
 git clone https://github.com/ChevronNexus/NeXusWeb-Browser.git
-cd "NeXusWeb-Browser/Prototype Versions/V10/V10.5.5"
+cd NeXusWeb-Browser
 npm install
 npm run dev
 ```
@@ -228,8 +225,8 @@ npm run build:linux
 * **Information Technology Act, 2000 (Section 79 Safe Harbor):** Neutral client-side browser tooling.
 * **EU GDPR & California CCPA/CPRA:** Privacy-by-design local residency.
 * **Legal Documents:**
-  * 📄 [**NeXusWeb Privacy Policy**](Prototype%20Versions/V10/Privacy%20Policy.txt)
-  * 📄 [**NeXusWeb Terms & Conditions**](Prototype%20Versions/V10/Terms&Conditions.txt)
+  * 📄 [**NeXusWeb Privacy Policy**](docs/Privacy%20Policy.txt)
+  * 📄 [**NeXusWeb Terms & Conditions**](docs/Terms&Conditions.txt)
 
 ---
 
