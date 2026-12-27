@@ -105,6 +105,10 @@ export default function App() {
   splitTabIdRef.current = splitTabId
   const zoomFactorRef = useRef(zoomFactor)
   zoomFactorRef.current = zoomFactor
+  const currentUrlRef = useRef(currentUrl)
+  currentUrlRef.current = currentUrl
+  const bookmarkedRef = useRef(bookmarked)
+  bookmarkedRef.current = bookmarked
   const searchEngineRef = useRef(null)
 
   // ── Callbacks (Defined BEFORE Effects to prevent TDZ ReferenceErrors) ─────
@@ -290,27 +294,31 @@ export default function App() {
     handleNavigate(url)
   }, [handleNavigate, handleClosePanel])
 
-  const handleToggleBookmark = useCallback(async () => {
-    if (!currentUrl || currentUrl === 'nexusweb://home') return
-    if (bookmarked) {
+  const handleToggleBookmark = useCallback(async (tabOverride) => {
+    const targetUrl = tabOverride?.url || currentUrlRef.current
+    if (!targetUrl || targetUrl === 'nexusweb://home') return
+    const isCurrentlyBookmarked = tabOverride
+      ? !!(await nexus?.bookmarks.check(targetUrl))
+      : bookmarkedRef.current
+    if (isCurrentlyBookmarked) {
       const bms = await nexus?.bookmarks.get()
-      const existing = bms?.find(b => b.url === currentUrl)
+      const existing = bms?.find(b => b.url === targetUrl)
       if (existing) {
         await nexus?.bookmarks.remove(existing.id)
-        setBookmarked(false)
+        if (targetUrl === currentUrlRef.current) setBookmarked(false)
         addToast('Removed bookmark', 'info')
       }
     } else {
-      const activeTab = tabs.find(t => t.id === activeTabIdRef.current)
+      const activeTab = tabOverride || (tabsRef.current || []).find(t => t.id === activeTabIdRef.current)
       await nexus?.bookmarks.add({
-        url: currentUrl,
-        title: activeTab?.title || currentUrl,
+        url: targetUrl,
+        title: activeTab?.title || targetUrl,
         favicon: activeTab?.favicon || null,
       })
-      setBookmarked(true)
+      if (targetUrl === currentUrlRef.current) setBookmarked(true)
       addToast('Saved bookmark ★', 'success')
     }
-  }, [currentUrl, bookmarked, tabs, addToast])
+  }, [addToast])
 
   const handleToggleSplitView = useCallback(async () => {
     const nextState = await nexus?.splitView.toggle()
@@ -721,18 +729,17 @@ export default function App() {
   }, [applyTheme, addToast, handleNavigate, handleReopenClosedTab, handleToggleBookmark, togglePanel])
 
   // ── Sync Active Tab URL ───────────────────────────────────────────────────
+  const activeTabUrl = tabs.find(t => t.id === activeTabId)?.url || ''
   useEffect(() => {
     if (!activeTabId) return
-    const active = tabs.find(t => t.id === activeTabId)
-    if (active) {
-      setCurrentUrl(active.url || 'nexusweb://home')
-      if (active.url && active.url !== 'nexusweb://home') {
-        nexus?.bookmarks.check(active.url).then(setBookmarked)
-      } else {
-        setBookmarked(false)
-      }
+    const url = activeTabUrl || 'nexusweb://home'
+    setCurrentUrl(url)
+    if (url !== 'nexusweb://home') {
+      nexus?.bookmarks.check(url).then(setBookmarked)
+    } else {
+      setBookmarked(false)
     }
-  }, [activeTabId, tabs])
+  }, [activeTabId, activeTabUrl])
 
   // ── Global Context Menu (Right Click) ─────────────────────────────────────
   useEffect(() => {
