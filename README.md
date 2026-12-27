@@ -12,9 +12,9 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/stable-v10.5.5_Final_Electron-00d4ff.svg?style=for-the-badge&logo=electron)](https://github.com/ChevronNexus/NeXusWeb-Browser/releases/tag/v10.5.5)
-[![Next](https://img.shields.io/badge/next-V11_Coming_Soon-7c3aed.svg?style=for-the-badge&logo=rust)](#-whats-next-nexusweb-v11-coming-soon)
-[![Platform](https://img.shields.io/badge/platform-Windows%20|%20Linux%20|%20macOS%20(V11.5)-0078D6.svg?style=for-the-badge&logo=windows)](https://github.com/ChevronNexus/NeXusWeb-Browser)
+[![Version](https://img.shields.io/badge/stable-v10.5.5%20Final%20Electron-00d4ff.svg?style=for-the-badge)](https://github.com/ChevronNexus/NeXusWeb-Browser/releases/tag/v10.5.5)
+[![Next](https://img.shields.io/badge/next-V11%20Coming%20Soon-7c3aed.svg?style=for-the-badge)](#-whats-next-nexusweb-v11-coming-soon)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D6.svg?style=for-the-badge)](https://github.com/ChevronNexus/NeXusWeb-Browser)
 [![License](https://img.shields.io/badge/license-MIT%20%2F%20Sovereign-2ea44f.svg?style=for-the-badge)](LICENSE)
 [![Zero Telemetry](https://img.shields.io/badge/telemetry-ZERO%20(100%25%20Private)-blueviolet.svg?style=for-the-badge)](#-core-architectural-philosophy)
 
