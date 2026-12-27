@@ -33,6 +33,7 @@ export default function QuickToolsDrawer({
   const [customProxyInput, setCustomProxyInput] = useState('')
   const [showCustomInput, setShowCustomInput] = useState(false)
   const [ipData, setIpData] = useState(null)
+  const [ipError, setIpError] = useState(null)
   const [checkingIp, setCheckingIp] = useState(false)
   const [isConnecting, setIsConnecting] = useState(false)
   const [installedExtensions, setInstalledExtensions] = useState([])
@@ -101,17 +102,25 @@ export default function QuickToolsDrawer({
 
   const handleCheckIp = async (showToastNotice = true) => {
     setCheckingIp(true)
+    setIpError(null)
     if (showToastNotice) onToast?.('Inspecting egress route & DNS latency…', 'info')
     try {
       const res = await window.nexus?.proxy?.checkIp?.()
       if (res?.success) {
         setIpData(res)
         if (showToastNotice) {
-          onToast?.(`Route: ${res.country || 'Direct'} (${res.ip || 'Local'})`, 'success')
+          onToast?.(`Route: ${res.country || 'Direct'} (${res.ip || 'Unavailable'})`, 'success')
         }
+      } else {
+        setIpData(null)
+        const msg = res?.error || 'Unable to reach IP lookup endpoints.'
+        setIpError(msg)
+        if (showToastNotice) onToast?.(msg, 'error')
       }
     } catch (e) {
-      console.warn('IP Check error:', e)
+      setIpData(null)
+      setIpError(e.message || 'IP check failed')
+      if (showToastNotice) onToast?.('IP Check error: ' + e.message, 'error')
     } finally {
       setCheckingIp(false)
     }
@@ -366,22 +375,27 @@ export default function QuickToolsDrawer({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Public IP:</span>
-                  <span style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
-                    {checkingIp ? 'Checking…' : (ipData?.ip || '127.0.0.1')}
+                  <span style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: ipError ? 'var(--red)' : 'var(--text-primary)' }}>
+                    {checkingIp ? 'Checking…' : (ipData?.ip || (ipError ? 'Unavailable' : '—'))}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Country / Location:</span>
                   <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {ipData ? `${ipData.country || ''} ${ipData.city ? `(${ipData.city})` : ''}` : 'Detecting...'}
+                    {checkingIp ? 'Detecting…' : ipData ? `${ipData.country || ''} ${ipData.city ? `(${ipData.city})` : ''}`.trim() : '—'}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4, borderTop: '1px solid var(--glass-border)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>DNS Latency:</span>
-                  <span style={{ fontWeight: 700, color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>
-                    {ipData?.latency || '18ms'}
+                  <span style={{ fontWeight: 700, color: ipData?.latency ? 'var(--green)' : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                    {checkingIp ? '…' : (ipData?.latency || '—')}
                   </span>
                 </div>
+                {ipError && (
+                  <div style={{ fontSize: 10, color: 'var(--red)', lineHeight: 1.35 }}>
+                    {ipError}
+                  </div>
+                )}
               </div>
             </div>
 
