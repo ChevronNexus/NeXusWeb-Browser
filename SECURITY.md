@@ -8,6 +8,7 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 10.5.5  | :white_check_mark: |
 | 6.5.x   | :white_check_mark: |
 | < 6.5   | :x:                |
 

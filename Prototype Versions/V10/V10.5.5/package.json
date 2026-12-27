@@ -1,0 +1,37 @@
+{
+  "name": "nexusweb-v10-5-5",
+  "version": "10.5.5",
+  "description": "NeXusWeb V10.5.5 (Final Electron Edition) by Chevron Nexus Software - Sovereign Privacy & Security, Unified Top Tab Navigation, Right-Side Bookmarks Drawer & High Performance Developer Browser",
+  "author": "Chevron Nexus Software",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev:vite": "vite",
+    "build:vite": "vite build",
+    "dev": "vite build && electron .",
+    "start": "electron .",
+    "package": "vite build && electron-packager . \"NeXusWeb-V10.5.5\" --platform=win32 --arch=x64 --icon=\"src/assets/app.ico\" --electron-version=28.3.3 --out=\"dist-electron\" --overwrite --asar.unpackDir=\"node_modules/node-pty\" --ignore=\"^/(dist-electron|dist-linux|dist-android|android|scripts|locales|resources|\\.git|\\.vite)(/|$)|^/src/(components|utils|App\\.jsx|index\\.css|main\\.jsx)$|\\.(exe|dll|pak|dat|bin|cer)$|^/LICENSES\\.chromium\\.html$|^/vk_swiftshader_icd\\.json$|^/version$\"",
+    "build:setup": "node scripts/buildSetup.js",
+    "package:linux": "node scripts/buildLinux.js",
+    "build:linux": "node scripts/buildLinux.js",
+    "build:apk": "node scripts/buildApk.js"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/xterm": "^5.3.0",
+    "adm-zip": "^0.6.0",
+    "heic2any": "^0.0.4",
+    "lucide-react": "^0.344.0",
+    "mammoth": "^1.12.1",
+    "node-pty": "^1.1.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "ws": "^8.17.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.1",
+    "electron": "28.3.3",
+    "electron-packager": "^17.1.2",
+    "vite": "^5.1.4"
+  }
+}

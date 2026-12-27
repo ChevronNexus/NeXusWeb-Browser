@@ -1,14 +1,21 @@
-name: Build & Package NeXusWeb V6
+name: Build & Package NeXusWeb V10.5.5
 
 on:
   push:
     branches: [ main, master ]
+    paths:
+      - 'Prototype Versions/V10/V10.5.5/**'
+      - '.github/workflows/build.yml'
   pull_request:
     branches: [ main, master ]
+    paths:
+      - 'Prototype Versions/V10/V10.5.5/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
 
 jobs:
   build-windows:
-    name: Build & Package Windows x64 Setup
+    name: Build & Package Windows x64 (V10.5.5)
     runs-on: windows-latest
 
     steps:
@@ -18,20 +25,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
           cache: 'npm'
-          cache-dependency-path: 'Stable V6.5.0/package-lock.json'
+          cache-dependency-path: 'Prototype Versions/V10/V10.5.5/package-lock.json'
 
       - name: Install Dependencies
-        working-directory: 'Stable V6.5.0'
+        working-directory: 'Prototype Versions/V10/V10.5.5'
         run: npm ci
 
-      - name: Build Vite & Package Standalone Binary
-        working-directory: 'Stable V6.5.0'
-        run: npm run build:setup
+      - name: Build Vite Frontend
+        working-directory: 'Prototype Versions/V10/V10.5.5'
+        run: npm run build:vite
 
-      - name: Upload Setup Artifact
+      - name: Package Windows x64 App
+        working-directory: 'Prototype Versions/V10/V10.5.5'
+        run: npm run package
+
+      - name: Upload Packaged Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NeXusWeb-Setup-v6.5.0
-          path: 'Stable V6.5.0/dist-electron/NeXusWeb-Setup-v6.5.0.exe'
+          name: NeXusWeb-V10.5.5-win32-x64
+          path: 'Prototype Versions/V10/V10.5.5/dist-electron/NeXusWeb-V10.5.5-win32-x64/'

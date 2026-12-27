@@ -2,6 +2,7 @@
 
 # Dependencies
 node_modules/
+.bin/
 package-lock.json.bak
 npm-debug.log*
 yarn-debug.log*
@@ -11,11 +12,27 @@ pnpm-debug.log*
 # Production & Build Outputs
 dist/
 dist-electron/
+dist-linux/
+dist-android/
 build/
 out/
 bin/
 obj/
+target/
 app-payload.zip
+
+# Compiled Runtime Binaries (distribute installers via GitHub Releases)
+*.exe
+*.dll
+*.pak
+*.dat
+*.bin
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+LICENSES.chromium.html
+vk_swiftshader_icd.json
+WebViewData/
 
 # Auto-Generated Assets & Cache
 scripts/LogoData.cs

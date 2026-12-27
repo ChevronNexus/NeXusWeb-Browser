@@ -15,8 +15,8 @@ Thank you for your interest in contributing to **NeXusWeb**! NeXusWeb is built b
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/ChevronNexus/NeXusWeb.git
-   cd "NeXusWeb/Stable V6.5.0"
+   git clone https://github.com/ChevronNexus/NeXusWeb-Browser.git
+   cd "NeXusWeb-Browser/Prototype Versions/V10/V10.5.5"
    ```
 
 2. **Install dependencies:**
@@ -39,8 +39,11 @@ Thank you for your interest in contributing to **NeXusWeb**! NeXusWeb is built b
 
 ## 📁 Repository Structure
 
+- `Prototype Versions/V10/V10.5.5/` — Final Electron edition source (`src/`, `electron/`, `scripts/`).
+- `Prototype Versions/V2..V10/` — Archived prototype source snapshots.
+- `Stable Versions/` — Stable historical releases (`V6.5.0`, `V7.1.0`).
 - `src/` — React 18 UI components, state management, design tokens, and CSS styles.
-- `electron/` — Main Electron process, IPC handlers, network filtering, VPN tunnel, tabs manager.
+- `electron/` — Main Electron process, IPC handlers, network filtering, DoH profiles, tabs manager.
 - `scripts/` — C# Setup Installer compiler, Authenticode digital signing scripts, and build pipelines.
 
 ---
@@ -64,4 +67,4 @@ Thank you for your interest in contributing to **NeXusWeb**! NeXusWeb is built b
 
 ## 💬 Community & Support
 - Website: [www.ChevronNexus.com](https://www.ChevronNexus.com)
-- Report Issues: [GitHub Issues](https://github.com/ChevronNexus/NeXusWeb/issues)
+- Report Issues: [GitHub Issues](https://github.com/ChevronNexus/NeXusWeb-Browser/issues)
