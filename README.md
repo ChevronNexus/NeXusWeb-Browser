@@ -12,8 +12,9 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-10.5.5_Final_Electron-00d4ff.svg?style=for-the-badge&logo=electron)](https://github.com/ChevronNexus/NeXusWeb-Browser)
-[![Platform](https://img.shields.io/badge/platform-Windows%20|%20Linux%20|%20Android-0078D6.svg?style=for-the-badge&logo=windows)](https://github.com/ChevronNexus/NeXusWeb-Browser)
+[![Version](https://img.shields.io/badge/stable-v10.5.5_Final_Electron-00d4ff.svg?style=for-the-badge&logo=electron)](https://github.com/ChevronNexus/NeXusWeb-Browser/releases/tag/v10.5.5)
+[![Next](https://img.shields.io/badge/next-V11_Coming_Soon-7c3aed.svg?style=for-the-badge&logo=rust)](#-whats-next-nexusweb-v11-coming-soon)
+[![Platform](https://img.shields.io/badge/platform-Windows%20|%20Linux%20|%20macOS%20(V11.5)-0078D6.svg?style=for-the-badge&logo=windows)](https://github.com/ChevronNexus/NeXusWeb-Browser)
 [![License](https://img.shields.io/badge/license-MIT%20%2F%20Sovereign-2ea44f.svg?style=for-the-badge)](LICENSE)
 [![Zero Telemetry](https://img.shields.io/badge/telemetry-ZERO%20(100%25%20Private)-blueviolet.svg?style=for-the-badge)](#-core-architectural-philosophy)
 
@@ -22,7 +23,7 @@
   <b>V10.5.5</b> is the final, hardened <b>Electron 28 (Chromium 120)</b> release — featuring lean packaging, DPAPI-encrypted local secrets, offline RFC 6238 2FA, WebSocket sync, sanitized Reader View, real tab hibernation, and honest Low-RAM telemetry — as development shifts to <b>NeXusWeb V11</b>.
 </p>
 
-[**Website**](https://www.ChevronNexus.com) • [**Releases**](https://github.com/ChevronNexus/NeXusWeb-Browser/releases) • [**V10.5.5 Highlights**](#-v1055-final-electron-edition-highlights) • [**Prototypes Matrix**](#-complete-prototype-evolution-matrix-v1-to-v1055) • [**V11 Roadmap**](#-whats-next-nexusweb-v11) • [**Privacy Policy**](docs/Privacy%20Policy.txt) • [**Terms**](docs/Terms&Conditions.txt)
+[**Website**](https://www.ChevronNexus.com) • [**Download v10.5.5**](https://github.com/ChevronNexus/NeXusWeb-Browser/releases/tag/v10.5.5) • [**V10.5.5 Highlights**](#-v1055-final-electron-edition-highlights) • [**Prototypes Matrix**](#-complete-prototype-evolution-matrix-v1-to-v1055) • [**V11 Coming Soon**](#-whats-next-nexusweb-v11-coming-soon) • [**Privacy Policy**](docs/Privacy%20Policy.txt) • [**Terms**](docs/Terms&Conditions.txt)
 
 </div>
 
@@ -35,7 +36,7 @@
 - [⚠️ Known Electron 28 Limitations (Addressed in V11)](#️-known-electron-28-limitations-addressed-in-v11)
 - [🔄 ChevronNexus Sync Engine](#-chevronnexus-sync-engine)
 - [🛠️ Integrated Developer Workbenches](#️-integrated-developer-workbenches)
-- [🧭 What's Next: NeXusWeb V11](#-whats-next-nexusweb-v11)
+- [🧭 What's Next: NeXusWeb V11 (Coming Soon)](#-whats-next-nexusweb-v11-coming-soon)
 - [💻 Quick Start & Installation](#-quick-start--installation)
 - [⌨️ Global Keyboard Shortcuts Reference](#️-global-keyboard-shortcuts-reference)
 - [⚖️ Privacy, Security & Legal Compliance](#️-privacy-security--legal-compliance)
@@ -130,9 +131,21 @@ Across the project's Electron era, NeXusWeb evolved through 10 prototype generat
 
 ---
 
-## 🧭 What's Next: NeXusWeb V11
+## 🧭 What's Next: NeXusWeb V11 (Coming Soon)
 
-**V10.5.5** closes out the Electron line. **NeXusWeb V11** is being planned to eliminate both of Electron's core trade-offs — **outdated embedded Chromium / Google Sign-In blocks** and **multi-process RAM overhead** — by moving away from Electron 28 to a modern evergreen browser architecture (see [`docs/info.txt`](docs/info.txt) for early NSS-A notes).
+> [!TIP]
+> **NeXusWeb V11 is actively in development!**  
+> **V10.5.5** is the final stable Electron 28 release — V11 replaces Electron internally with a lean **Rust** backend and modern Chromium engine while keeping 100% of NeXusWeb's frameless UI and developer tools.
+
+| Milestone | Status | Planned Architecture & Highlights |
+| :--- | :---: | :--- |
+| **NeXusWeb V11.0.0** | `In Testing` | **Tauri 2 + Rust Core (`~8.5 MB` host binary):** Preserves the exact NeXusWeb frameless UI (`UnifiedHeader`, `AddressBar`, `Normal \| LAN \| Strict \| Dev`, `Split View`, `Bookmarks`, `Terminal`, `Port Manager`, `Vault`, offline `2FA QR`), SQLite WAL storage, real ephemeral **Private Den**, zero-restart local proxy relay, modern web compatibility (**Google Sign-In** & **Cloudflare Turnstile**), and significantly lower idle RAM/CPU with Working-Set compaction. |
+| **NeXusWeb V11.5.0** | `Roadmap` | **ChevronNexus Built-in Chromium Runtime:** Replace system WebView2 with a bundled Chromium runtime across **Windows, Linux, and macOS 14+**, native **Chrome Web Store & Edge Add-ons** support, full **Built-in AdBlock & YouTube Ad-Shield Engine** (network/path filtering, auto-skip, anti-adblock defuser, cosmetic CSS, live stats), ChevronNexus-owned **WireGuard VPN/tunnel servers**, Reader View, Find-in-Page, screenshots, and opt-in WebRTC UDP leak control. |
+
+### Seamless Upgrade from V10.5.5
+Users running [**NeXusWeb v10.5.5**](https://github.com/ChevronNexus/NeXusWeb-Browser/releases/tag/v10.5.5) will receive V11 automatically through **Settings → Updates & Releases** once `v11.0.0` is published on GitHub Releases (HTTPS download, SHA-256 verification, silent upgrade, and automatic relaunch via `updater.exe`).
+
+*(See [`docs/info.txt`](docs/info.txt) for early architecture notes.)*
 
 ---
 
