@@ -5,11 +5,6 @@ import path from 'path'
 export default defineConfig({
   plugins: [react()],
   base: './',
-  root: '.',
-  server: {
-    port: 5173,
-    strictPort: true,
-  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
@@ -21,15 +16,9 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('@xterm')) {
-              return 'vendor-xterm'
-            }
-            if (id.includes('mammoth') || id.includes('heic2any')) {
-              return 'vendor-file-parsers'
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons'
-            }
+            if (id.includes('@xterm')) return 'vendor-xterm'
+            if (id.includes('mammoth') || id.includes('heic2any')) return 'vendor-file-parsers'
+            if (id.includes('lucide-react')) return 'vendor-icons'
             return 'vendor-core'
           }
         },
