@@ -10,6 +10,7 @@ mod storage;
 mod tabs;
 mod terminal;
 mod totp;
+mod updater;
 mod vault;
 
 use downloader::DownloadManager;
@@ -152,6 +153,7 @@ struct AppState {
     terminals: TerminalManager,
     downloads: DownloadManager,
     proxy_relay: ProxyRelay,
+    updater: updater::UpdaterState,
     mem: Arc<Mutex<MemTracker>>,
     priv_counter: Arc<AtomicU32>,
 }
@@ -863,6 +865,31 @@ fn downloads_clear(state: State<'_, AppState>) -> Value {
     serde_json::to_value(state.downloads.clear()).unwrap_or(Value::Array(vec![]))
 }
 
+#[tauri::command]
+async fn updater_check(app: AppHandle, state: State<'_, AppState>) -> Result<Value, String> {
+    Ok(state.updater.check(&app).await)
+}
+
+#[tauri::command]
+async fn updater_download(app: AppHandle, state: State<'_, AppState>, asset_url: Option<String>) -> Result<Value, String> {
+    state.updater.download(&app, state.storage.data_dir(), asset_url).await
+}
+
+#[tauri::command]
+fn updater_cancel(app: AppHandle, state: State<'_, AppState>) -> Value {
+    state.updater.cancel(&app)
+}
+
+#[tauri::command]
+fn updater_install(app: AppHandle, state: State<'_, AppState>) -> Result<Value, String> {
+    state.updater.install(&app)
+}
+
+#[tauri::command]
+fn updater_get_state(state: State<'_, AppState>) -> Value {
+    state.updater.get_state()
+}
+
 fn configure_webview2_env(storage: &Storage, relay_port: u16) {
     let settings = storage.get_settings().unwrap_or(Value::Null);
     let mut flags = vec![
@@ -902,6 +929,7 @@ fn main() {
         terminals: TerminalManager::new(),
         downloads: DownloadManager::default(),
         proxy_relay,
+        updater: updater::UpdaterState::default(),
         mem: Arc::new(Mutex::new(MemTracker::new())),
         priv_counter: Arc::new(AtomicU32::new(0)),
     };
@@ -1033,6 +1061,11 @@ fn main() {
             downloads_start,
             downloads_remove,
             downloads_clear,
+            updater_check,
+            updater_download,
+            updater_cancel,
+            updater_install,
+            updater_get_state,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NeXusWeb V11 Tauri");

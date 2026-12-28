@@ -1443,11 +1443,41 @@ export default function SettingsPanel({
                     <div className="settings-card-title"><span>Official Release Channel</span><StatusChip kind="active">v11.0.0 Preview</StatusChip></div>
                     <SettingRow
                       label="Check GitHub Releases"
-                      desc="Queries ChevronNexus/NeXusWeb-Browser for newer builds. Stable Electron line: v10.5.5."
+                      desc={
+                        updaterState.error
+                          ? `Update check error: ${updaterState.error}`
+                          : updaterState.isUpdateAvailable
+                            ? `New version v${updaterState.latestVersion} is available!`
+                            : updaterState.status === 'up-to-date'
+                              ? 'You are running the latest NeXusWeb v11.0.0 release.'
+                              : 'Queries ChevronNexus/NeXusWeb-Browser for newer builds. Stable Electron line: v10.5.5.'
+                      }
                       control={
-                        <button onClick={handleCheckUpdates} disabled={checkingUpdates} className="glass-btn-primary" style={{ padding: '7px 14px', fontSize: 12 }}>
-                          <RefreshCw size={12} className={checkingUpdates ? 'spin-anim' : ''} /> {checkingUpdates ? 'Checking…' : 'Check Now'}
-                        </button>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          {updaterState.isUpdateAvailable && updaterState.asset?.downloadUrl && (
+                            <button
+                              onClick={async () => {
+                                try {
+                                  onToast?.(`Downloading v${updaterState.latestVersion}…`, 'info')
+                                  const res = await window.nexus?.updater?.download?.(updaterState.asset.downloadUrl)
+                                  if (res?.success) {
+                                    onToast?.('Update verified! Launching updater…', 'success')
+                                    await window.nexus?.updater?.install?.()
+                                  }
+                                } catch (e) {
+                                  onToast?.('Update failed: ' + (e?.message || e), 'error')
+                                }
+                              }}
+                              className="glass-btn-primary"
+                              style={{ padding: '7px 14px', fontSize: 12, background: 'var(--green)', color: '#000' }}
+                            >
+                              <Download size={12} /> Download &amp; Install
+                            </button>
+                          )}
+                          <button onClick={handleCheckUpdates} disabled={checkingUpdates} className="glass-btn-primary" style={{ padding: '7px 14px', fontSize: 12 }}>
+                            <RefreshCw size={12} className={checkingUpdates ? 'spin-anim' : ''} /> {checkingUpdates ? 'Checking…' : 'Check Now'}
+                          </button>
+                        </div>
                       }
                     />
                     <SettingRow
