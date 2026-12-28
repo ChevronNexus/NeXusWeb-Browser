@@ -1,0 +1,45 @@
+[package]
+name = "nexusweb-v11-tauri"
+version = "11.0.0"
+edition = "2021"
+description = "NeXusWeb V11 (Tauri 2 + Native OS WebView prototype) — exact V10.5.5 frameless UI powered by Rust"
+authors = ["Chevron Nexus Software"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow = "1"
+data-encoding = "2"
+dirs = "5"
+futures-util = "0.3"
+hmac = "0.12"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+portable-pty = "0.8"
+qrcode = "0.14"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pki-types = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+sysinfo = "0.31"
+tauri = { version = "2", features = ["unstable", "devtools", "custom-protocol"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "fs"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+webpki-roots = "1"
+zeroize = "1"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
