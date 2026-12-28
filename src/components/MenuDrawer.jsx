@@ -46,6 +46,7 @@ export default function MenuDrawer({
   // Click outside to close menu
   useEffect(() => {
     let timer = null
+    window.nexus?.setDrawerWidth?.(275)
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target) && !e.target.closest('#btn-three-line-menu') && !e.target.closest('#btn-menu-trigger')) {
         onClose()
@@ -61,6 +62,7 @@ export default function MenuDrawer({
     document.addEventListener('keydown', handleKeyDown)
 
     return () => {
+      window.nexus?.setDrawerWidth?.(0)
       if (timer) clearTimeout(timer)
       document.removeEventListener('mousedown', handleClickOutside)
       document.removeEventListener('keydown', handleKeyDown)
@@ -120,7 +122,7 @@ export default function MenuDrawer({
             color: isPrivateDen ? '#c084fc' : 'var(--accent-primary)',
             border: '1px solid var(--glass-border)'
           }}>
-            {isPrivateDen ? 'Private Den' : (mode ? `${mode} Mode` : 'V10.5.5')}
+            {isPrivateDen ? 'Private Den' : (mode ? `${mode} Mode` : 'V11.0.0')}
           </span>
         </div>
         <button

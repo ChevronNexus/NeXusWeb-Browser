@@ -5,7 +5,7 @@ import {
   Lock, ArrowUpRight, ChevronRight, ChevronDown, ChevronUp, Activity, BookOpen, Tv,
   Split, Music, Puzzle, Palette, Wrench, Settings, RefreshCw,
   SlidersHorizontal, CheckCircle2, Cpu, Cast, Download, Server, Sparkles,
-  Layers, Film, ExternalLink, Database, Play, Box, FileCode, Code2, User
+  Layers, Film, ExternalLink, Database, Play, Box, FileCode, Code2, User, AlertTriangle
 } from 'lucide-react'
 import labLogo from '../assets/chevron_nexus_lab_logo.jpg'
 
@@ -27,7 +27,7 @@ export default function QuickToolsDrawer({
   isPrivateDen = false,
   onWipeAndExit,
 }) {
-  const [activeTab, setActiveTab] = useState('tools') // 'tools' | 'vpn' | 'dev'
+  const [activeTab, setActiveTab] = useState(isPrivateDen ? 'vpn' : 'tools') // 'tools' | 'vpn' | 'dev'
   const [labDropdownOpen, setLabDropdownOpen] = useState(true)
   const [vpnConfig, setVpnConfig] = useState({ mode: 'direct', region: 'direct' })
   const [customProxyInput, setCustomProxyInput] = useState('')
@@ -35,6 +35,13 @@ export default function QuickToolsDrawer({
   const [ipData, setIpData] = useState(null)
   const [ipError, setIpError] = useState(null)
   const [checkingIp, setCheckingIp] = useState(false)
+  const [probingNodes, setProbingNodes] = useState(false)
+  const [nodeStatus, setNodeStatus] = useState({
+    sg: { online: true, note: 'Leaseweb SG' },
+    uk: { online: true, note: 'Leaseweb UK' },
+    nl: { online: false, note: 'Timeout in check' },
+    us: { online: false, note: 'Offline' },
+  })
   const [isConnecting, setIsConnecting] = useState(false)
   const [installedExtensions, setInstalledExtensions] = useState([])
 
@@ -46,34 +53,71 @@ export default function QuickToolsDrawer({
     } catch (e) {}
   }
 
-  // Check VPN configuration
+  // Check VPN / relay configuration
   const fetchVpnConfig = async () => {
     try {
       const conf = await window.nexus?.proxy?.getConfig()
-      if (conf) setVpnConfig(conf)
+      if (conf) {
+        setVpnConfig(conf)
+        if (conf.mode === 'custom' && conf.proxyRules) setCustomProxyInput(conf.proxyRules)
+        if (Array.isArray(conf.nodes)) {
+          const next = {}
+          conf.nodes.forEach((n) => {
+            if (n.id !== 'direct') next[n.id] = { online: !!n.online, latencyMs: null }
+          })
+          setNodeStatus((prev) => ({ ...prev, ...next }))
+        }
+      }
     } catch (e) {}
   }
 
+  const handleProbeNodes = async () => {
+    setProbingNodes(true)
+    try {
+      const res = await window.nexus?.proxy?.probeNodes?.()
+      if (res && typeof res === 'object') {
+        setNodeStatus((prev) => ({ ...prev, ...res }))
+      }
+    } catch (e) {
+    } finally {
+      setProbingNodes(false)
+    }
+  }
+
   useEffect(() => {
-    fetchExtensions()
+    if (isPrivateDen && activeTab !== 'vpn') {
+      setActiveTab('vpn')
+    }
+  }, [isPrivateDen, activeTab])
+
+  useEffect(() => {
+    if (!isPrivateDen) {
+      fetchExtensions()
+    }
     fetchVpnConfig()
     handleCheckIp(false)
-  }, [])
+  }, [isPrivateDen])
 
   const handleApplyProxyMode = async (region) => {
+    if (region === 'us' && !nodeStatus.us?.online) {
+      onToast?.('US relay is offline. Choose SG, UK, Direct, or a custom proxy.', 'error')
+      return
+    }
     setIsConnecting(true)
-    onToast?.(`Switching route to ${region.toUpperCase()}…`, 'info')
+    const label = region === 'direct' ? 'Direct Route' : `${region.toUpperCase()} public relay`
+    onToast?.(`Switching route to ${label}…`, 'info')
     try {
       const res = await window.nexus?.proxy?.setMode(region)
       if (res?.success) {
-        setVpnConfig({ mode: region === 'direct' ? 'direct' : 'region', region })
-        onToast?.(`Connected to ${region.toUpperCase()} Tunnel`, 'success')
-        setTimeout(() => handleCheckIp(false), 800)
+        const nextMode = region === 'direct' ? 'direct' : 'relay'
+        setVpnConfig({ mode: nextMode, region, isTunnel: region !== 'direct', isThirdParty: region !== 'direct' })
+        onToast?.(region === 'direct' ? 'Direct route active (zero restart)' : `Switched live to ${region.toUpperCase()} relay (zero restart)`, 'success')
+        setTimeout(() => handleCheckIp(false), 350)
       } else {
-        onToast?.(res?.error || 'Failed to switch tunnel', 'error')
+        onToast?.(res?.error || 'Failed to switch relay', 'error')
       }
     } catch (e) {
-      onToast?.('VPN Error: ' + e.message, 'error')
+      onToast?.('Proxy Error: ' + e.message, 'error')
     } finally {
       setIsConnecting(false)
     }
@@ -82,16 +126,16 @@ export default function QuickToolsDrawer({
   const handleApplyCustomProxy = async () => {
     if (!customProxyInput.trim()) return
     setIsConnecting(true)
-    onToast?.(`Applying custom upstream proxy…`, 'info')
+    onToast?.('Applying custom upstream proxy (zero restart)…', 'info')
     try {
       const res = await window.nexus?.proxy?.setCustom(customProxyInput.trim())
       if (res?.success) {
-        setVpnConfig({ mode: 'custom', region: customProxyInput.trim() })
-        onToast?.('Custom Proxy Tunnel Connected', 'success')
+        setVpnConfig({ mode: 'custom', region: 'custom', proxyRules: customProxyInput.trim(), isTunnel: true, isThirdParty: false })
+        onToast?.('Custom Proxy live via local relay (zero restart)', 'success')
         setShowCustomInput(false)
-        setTimeout(() => handleCheckIp(false), 800)
+        setTimeout(() => handleCheckIp(false), 350)
       } else {
-        onToast?.(res?.error || 'Failed to connect custom proxy', 'error')
+        onToast?.(res?.error || 'Use http://, https://, or socks5://', 'error')
       }
     } catch (e) {
       onToast?.('Proxy error: ' + e.message, 'error')
@@ -103,24 +147,24 @@ export default function QuickToolsDrawer({
   const handleCheckIp = async (showToastNotice = true) => {
     setCheckingIp(true)
     setIpError(null)
-    if (showToastNotice) onToast?.('Inspecting egress route & DNS latency…', 'info')
+    if (showToastNotice) onToast?.('Inspecting exit IP through active route…', 'info')
     try {
       const res = await window.nexus?.proxy?.checkIp?.()
       if (res?.success) {
         setIpData(res)
         if (showToastNotice) {
-          onToast?.(`Route: ${res.country || 'Direct'} (${res.ip || 'Unavailable'})`, 'success')
+          onToast?.(`Exit IP: ${res.ip} (${res.country || 'Online'})`, 'success')
         }
       } else {
         setIpData(null)
-        const msg = res?.error || 'Unable to reach IP lookup endpoints.'
-        setIpError(msg)
-        if (showToastNotice) onToast?.(msg, 'error')
+        const errText = res?.error || 'Unable to verify exit IP.'
+        setIpError(errText)
+        if (showToastNotice) onToast?.(errText, 'error')
       }
     } catch (e) {
       setIpData(null)
-      setIpError(e.message || 'IP check failed')
-      if (showToastNotice) onToast?.('IP Check error: ' + e.message, 'error')
+      setIpError(e.message)
+      if (showToastNotice) onToast?.('IP check failed: ' + e.message, 'error')
     } finally {
       setCheckingIp(false)
     }
@@ -180,11 +224,11 @@ export default function QuickToolsDrawer({
   return (
     <PanelShell
       id="panel-quick-tools"
-      title={isPrivateDen ? 'Private Den Tunnel' : 'Control Center'}
+      title={isPrivateDen ? 'Private Den VPN' : 'Control Center'}
       icon={<SlidersHorizontal size={15} style={{ color: 'var(--accent-primary)' }} />}
       onClose={onClose}
       onBack={() => {
-        if (activeTab !== 'tools') {
+        if (!isPrivateDen && activeTab !== 'tools') {
           setActiveTab('tools')
         } else {
           onClose()
@@ -293,21 +337,24 @@ export default function QuickToolsDrawer({
           gap: 12,
         }}
       >
-        {activeTab === 'vpn' ? (
-          /* ── TAB 2: VPN & Proxy ── */
+        {isPrivateDen || activeTab === 'vpn' ? (
+          /* ── TAB 2: VPN & Proxy (Exclusive view in Private Den) ── */
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             
             {/* Private Den Status (if in Private Den) */}
             {isPrivateDen && (
               <div className="glass-card" style={{ padding: '12px', border: '1px solid rgba(168, 85, 247, 0.35)', background: 'rgba(168, 85, 247, 0.08)' }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#d8b4fe', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#d8b4fe', marginBottom: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Lock size={14} />
-                    <span>RAM Sandbox Protected</span>
+                    <span>Isolated Temp Profile</span>
                   </div>
                   <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(168, 85, 247, 0.25)', color: '#fff' }}>
-                    100% Ephemeral
+                    Auto-Wipe
                   </span>
+                </div>
+                <div style={{ fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.35, marginBottom: 8 }}>
+                  VPN-only Control Center. Zero history, bookmarks, or debug URL logs. Temp browser data is deleted on exit. (In V11.0.0 WebView2 the local relay is shared across windows; V11.5 CEF isolates RAM-only contexts per window.)
                 </div>
 
                 <button
@@ -325,7 +372,7 @@ export default function QuickToolsDrawer({
                     fontSize: 11,
                   }}
                 >
-                  <span>🗑️ Wipe Session & Exit Sandbox</span>
+                  <span>Wipe Session &amp; Exit Private Den</span>
                 </button>
               </div>
             )}
@@ -339,12 +386,16 @@ export default function QuickToolsDrawer({
                       width: 10,
                       height: 10,
                       borderRadius: '50%',
-                      background: vpnConfig.mode !== 'direct' ? 'var(--green)' : 'var(--text-muted)',
-                      boxShadow: vpnConfig.mode !== 'direct' ? '0 0 8px var(--green)' : 'none',
+                      background: vpnConfig.mode === 'custom' ? 'var(--green)' : vpnConfig.mode === 'relay' ? '#f59e0b' : 'var(--text-muted)',
+                      boxShadow: vpnConfig.mode === 'custom' ? '0 0 8px var(--green)' : vpnConfig.mode === 'relay' ? '0 0 8px rgba(245,158,11,0.7)' : 'none',
                     }}
                   />
                   <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {vpnConfig.mode !== 'direct' ? `Tunnel: ${vpnConfig.region?.toUpperCase()}` : 'Direct Hardware Route'}
+                    {vpnConfig.mode === 'custom'
+                      ? 'Custom Proxy (Live)'
+                      : vpnConfig.mode === 'relay'
+                      ? `Public Relay: ${vpnConfig.region?.toUpperCase()}`
+                      : 'Direct Hardware Route'}
                   </span>
                 </div>
 
@@ -353,12 +404,34 @@ export default function QuickToolsDrawer({
                   disabled={checkingIp}
                   className="glass-btn"
                   style={{ padding: '3px 8px', fontSize: 10.5, fontWeight: 600 }}
-                  title="Refresh live route info"
+                  title="Verify exit IP through active route"
                 >
                   <RefreshCw size={11} className={checkingIp ? 'spin-anim' : ''} />
                   <span>Test IP</span>
                 </button>
               </div>
+
+              {vpnConfig.mode === 'relay' && (
+                <div
+                  style={{
+                    background: 'rgba(245, 158, 11, 0.1)',
+                    border: '1px solid rgba(245, 158, 11, 0.4)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '7px 9px',
+                    fontSize: 10,
+                    lineHeight: 1.35,
+                    color: '#d97706',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 6,
+                  }}
+                >
+                  <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 1 }} />
+                  <span>
+                    Third-party public HTTPS proxy — not a ChevronNexus VPN. Avoid for banking, passwords, or sensitive logins. Owned WireGuard VPN is planned for V11.5.0.
+                  </span>
+                </div>
+              )}
 
               {/* Geo Info Grid */}
               <div
@@ -374,9 +447,9 @@ export default function QuickToolsDrawer({
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Public IP:</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Exit IP:</span>
                   <span style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: ipError ? 'var(--red)' : 'var(--text-primary)' }}>
-                    {checkingIp ? 'Checking…' : (ipData?.ip || (ipError ? 'Unavailable' : '—'))}
+                    {checkingIp ? 'Checking…' : (ipData?.ip || (ipError ? 'Failed' : '—'))}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -386,9 +459,9 @@ export default function QuickToolsDrawer({
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4, borderTop: '1px solid var(--glass-border)' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>DNS Latency:</span>
-                  <span style={{ fontWeight: 700, color: ipData?.latency ? 'var(--green)' : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                    {checkingIp ? '…' : (ipData?.latency || '—')}
+                  <span style={{ color: 'var(--text-muted)' }}>Route Latency:</span>
+                  <span style={{ fontWeight: 700, color: ipData?.latencyMs != null ? 'var(--green)' : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                    {checkingIp ? '…' : (ipData?.latencyMs != null ? `${ipData.latencyMs}ms` : '—')}
                   </span>
                 </div>
                 {ipError && (
@@ -399,36 +472,63 @@ export default function QuickToolsDrawer({
               </div>
             </div>
 
-            {/* Quick Regional Tunnels (1-Click Switch) */}
+            {/* Zero-Restart Public Relays (Opt-in) */}
             <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Globe size={12} />
-                <span>Regional Privacy Tunnels</span>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Globe size={12} />
+                  <span>Zero-Restart Proxy Relays</span>
+                </div>
+                <button
+                  onClick={handleProbeNodes}
+                  disabled={probingNodes}
+                  className="glass-btn"
+                  style={{ padding: '2px 7px', fontSize: 9.5, fontWeight: 700 }}
+                  title="Probe live reachability of each public relay"
+                >
+                  <RefreshCw size={10} className={probingNodes ? 'spin-anim' : ''} />
+                  <span>{probingNodes ? 'Probing…' : 'Probe'}</span>
+                </button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 {[
-                  { id: 'direct', name: 'Direct Route', flag: '🌐', desc: 'Hardware Network' },
-                  { id: 'us', name: 'United States', flag: '🇺🇸', desc: 'New York Node' },
-                  { id: 'nl', name: 'Netherlands', flag: '🇳🇱', desc: 'Amsterdam Node' },
-                  { id: 'sg', name: 'Singapore', flag: '🇸🇬', desc: 'APAC High-Speed' },
-                  { id: 'uk', name: 'United Kingdom', flag: '🇬🇧', desc: 'London Secure' },
-                  { id: 'de', name: 'Germany', flag: '🇩🇪', desc: 'Frankfurt Central' },
+                  { id: 'direct', name: 'Direct Route', flag: '🌐', desc: 'OS Network (Default)' },
+                  { id: 'sg', name: 'Singapore', flag: '🇸🇬', desc: 'Public Relay • SG' },
+                  { id: 'uk', name: 'United Kingdom', flag: '🇬🇧', desc: 'Public Relay • GB' },
+                  { id: 'nl', name: 'Netherlands', flag: '🇳🇱', desc: 'Public Relay • NL' },
+                  { id: 'us', name: 'United States', flag: '🇺🇸', desc: 'Offline Node' },
                 ].map(node => {
-                  const isSelected = (vpnConfig.region === node.id && (vpnConfig.mode !== 'direct' || node.id === 'direct'))
+                  const isDirect = node.id === 'direct'
+                  const st = nodeStatus[node.id]
+                  const isOffline = node.id === 'us' && !st?.online
+                  const isSelected = isDirect ? vpnConfig.mode === 'direct' : (vpnConfig.mode === 'relay' && vpnConfig.region === node.id)
+                  const statusLabel = isDirect
+                    ? node.desc
+                    : st?.latencyMs != null
+                    ? `${st.online ? 'Online' : 'Offline'} • ${st.latencyMs}ms`
+                    : st?.online
+                    ? `${node.desc} • Ready`
+                    : 'Timeout / Offline'
 
                   return (
                     <div
                       key={node.id}
-                      onClick={() => handleApplyProxyMode(node.id)}
+                      onClick={() => !isOffline && !isConnecting && handleApplyProxyMode(node.id)}
                       className="glass-card glass-card-interactive"
                       style={{
                         padding: '9px 10px',
-                        cursor: 'pointer',
-                        border: isSelected ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)',
-                        background: isSelected ? 'rgba(0, 212, 255, 0.12)' : 'var(--glass-bg)',
+                        cursor: isOffline ? 'not-allowed' : 'pointer',
+                        opacity: isOffline ? 0.5 : 1,
+                        border: isSelected
+                          ? `1px solid ${isDirect ? 'var(--accent-primary)' : '#f59e0b'}`
+                          : '1px solid var(--glass-border)',
+                        background: isSelected
+                          ? (isDirect ? 'rgba(0, 212, 255, 0.12)' : 'rgba(245, 158, 11, 0.12)')
+                          : 'var(--glass-bg)',
                         transition: 'all 0.15s ease',
                       }}
+                      title={isOffline ? 'Node offline in live reachability test' : statusLabel}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -437,10 +537,10 @@ export default function QuickToolsDrawer({
                             {node.name}
                           </span>
                         </div>
-                        {isSelected && <CheckCircle2 size={12} color="var(--accent-primary)" />}
+                        {isSelected && <CheckCircle2 size={12} color={isDirect ? 'var(--accent-primary)' : '#d97706'} />}
                       </div>
-                      <div style={{ fontSize: 9.5, color: 'var(--text-muted)', paddingLeft: 19 }}>
-                        {node.desc}
+                      <div style={{ fontSize: 9.5, color: !isDirect && !st?.online ? '#d97706' : 'var(--text-muted)', paddingLeft: 19 }}>
+                        {statusLabel}
                       </div>
                     </div>
                   )
@@ -451,7 +551,7 @@ export default function QuickToolsDrawer({
             {/* Custom Upstream Proxy Section */}
             <div className="glass-card" style={{ padding: '10px 12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }} onClick={() => setShowCustomInput(!showCustomInput)}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>Custom Proxy Server</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>Custom Proxy Server (Zero Restart)</span>
                 <span style={{ fontSize: 10, color: 'var(--accent-primary)', fontWeight: 600 }}>{showCustomInput ? 'Hide' : 'Configure'}</span>
               </div>
 
@@ -461,7 +561,7 @@ export default function QuickToolsDrawer({
                     type="text"
                     value={customProxyInput}
                     onChange={e => setCustomProxyInput(e.target.value)}
-                    placeholder="e.g. socks5://127.0.0.1:1080"
+                    placeholder="http://, https://, or socks5://host:port"
                     style={{
                       padding: '6px 8px',
                       borderRadius: 'var(--radius-xs)',
@@ -976,7 +1076,7 @@ export default function QuickToolsDrawer({
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Globe size={14} style={{ color: 'var(--accent-primary)' }} />
-                  <span>About NeXusWeb v10.5.5</span>
+                  <span>About NeXusWeb v11.0.0</span>
                 </div>
                 <ChevronRight size={13} color="var(--text-muted)" />
               </div>

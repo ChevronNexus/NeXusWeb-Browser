@@ -18,15 +18,15 @@ export default function PrivateDenStartPage({ onNavigate, onWipeAndExit }) {
   }, [])
 
   const handleSetProxy = async (region) => {
+    if (region === 'us') return
     setVpnLoading(true)
     try {
-      if (region === 'direct') {
-        await window.nexus?.proxy?.setMode?.('direct', 'direct')
-        setVpnConfig({ mode: 'direct', region: 'direct' })
-      } else {
-        const res = await window.nexus?.proxy?.setMode?.('proxy', region)
-        if (res?.config) setVpnConfig(res.config)
-        else setVpnConfig({ mode: 'proxy', region })
+      const res = await window.nexus?.proxy?.setMode?.(region)
+      if (res?.success) {
+        setVpnConfig({
+          mode: region === 'direct' ? 'direct' : 'relay',
+          region,
+        })
       }
     } catch (e) {}
     setVpnLoading(false)
@@ -44,36 +44,36 @@ export default function PrivateDenStartPage({ onNavigate, onWipeAndExit }) {
   const privacyFeatures = [
     {
       icon: EyeOff,
-      title: 'In-Memory RAM Sandbox',
-      desc: 'All browsing data, cookies, and cache reside strictly in temporary RAM. Nothing is written to your physical storage disk.',
+      title: 'Isolated Temp Profile',
+      desc: 'Runs in a dedicated temporary WebView2 data directory separate from your main browser profile.',
       color: '#c084fc',
     },
     {
       icon: Globe,
-      title: 'WebRTC IP Leak Shield',
-      desc: 'Non-proxied UDP packets are strictly disabled, ensuring peer connections never reveal your local or public IP.',
+      title: 'Zero-Restart Relay',
+      desc: 'Opt-in third-party public relays route HTTP/HTTPS traffic with zero browser restart. BYO WireGuard lands in V11.5.',
       color: '#38bdf8',
     },
     {
       icon: Shield,
-      title: 'Anti-Fingerprint Masking',
-      desc: 'Injects randomized canvas, audio frequency noise, and screen metrics to thwart cross-site tracking scripts.',
+      title: 'No History or Debug Logs',
+      desc: 'Private Den skips history, bookmarks, notes, settings writes, and debug URL logging.',
       color: '#4ade80',
     },
     {
       icon: Trash2,
-      title: 'Instant 100% Data Wipe',
-      desc: 'Closing this window triggers an automatic hardware-level memory wipe of all cookies, storages, and cache.',
+      title: 'Wipe Temp Dir on Exit',
+      desc: 'Closing or wiping deletes the isolated temp profile directory with retry cleanup after WebView2 releases locks.',
       color: '#f87171',
     },
   ]
 
   const vpnRegions = [
-    { id: 'direct', label: 'Direct', sub: 'Standard ISP IP' },
-    { id: 'nl', label: 'Netherlands', sub: 'EU Privacy Haven' },
-    { id: 'us', label: 'United States', sub: 'US East Tunnel' },
-    { id: 'sg', label: 'Singapore', sub: 'Asia-Pacific Fast' },
-    { id: 'uk', label: 'United Kingdom', sub: 'London Fast Proxy' },
+    { id: 'direct', label: 'Direct', sub: 'OS Network (Default)' },
+    { id: 'sg', label: 'Singapore', sub: 'Public Relay • SG' },
+    { id: 'uk', label: 'United Kingdom', sub: 'Public Relay • GB' },
+    { id: 'nl', label: 'Netherlands', sub: 'Public Relay • NL' },
+    { id: 'us', label: 'United States', sub: 'Offline Node' },
   ]
 
   return (
@@ -216,18 +216,20 @@ export default function PrivateDenStartPage({ onNavigate, onWipeAndExit }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
           {vpnRegions.map(r => {
             const isSelected = (vpnConfig.region || 'direct') === r.id
+            const isOffline = r.id === 'us'
             return (
               <button
                 key={r.id}
-                onClick={() => handleSetProxy(r.id)}
-                disabled={vpnLoading}
+                onClick={() => !isOffline && handleSetProxy(r.id)}
+                disabled={vpnLoading || isOffline}
                 style={{
                   padding: '12px 10px',
                   borderRadius: 10,
                   border: '1px solid',
                   borderColor: isSelected ? '#8b5cf6' : 'rgba(255, 255, 255, 0.08)',
                   background: isSelected ? 'rgba(139, 92, 246, 0.20)' : 'rgba(255, 255, 255, 0.03)',
-                  cursor: 'pointer',
+                  cursor: isOffline ? 'not-allowed' : 'pointer',
+                  opacity: isOffline ? 0.5 : 1,
                   textAlign: 'center',
                   display: 'flex',
                   flexDirection: 'column',

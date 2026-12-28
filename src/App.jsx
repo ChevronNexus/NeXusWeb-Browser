@@ -294,28 +294,25 @@ export default function App() {
     handleNavigate(url)
   }, [handleNavigate, handleClosePanel])
 
-  const handleToggleBookmark = useCallback(async (tabOverride) => {
-    const targetUrl = tabOverride?.url || currentUrlRef.current
-    if (!targetUrl || targetUrl === 'nexusweb://home') return
-    const isCurrentlyBookmarked = tabOverride
-      ? !!(await nexus?.bookmarks.check(targetUrl))
-      : bookmarkedRef.current
-    if (isCurrentlyBookmarked) {
+  const handleToggleBookmark = useCallback(async () => {
+    const url = currentUrlRef.current
+    if (!url || url === 'nexusweb://home') return
+    if (bookmarkedRef.current) {
       const bms = await nexus?.bookmarks.get()
-      const existing = bms?.find(b => b.url === targetUrl)
+      const existing = bms?.find(b => b.url === url)
       if (existing) {
         await nexus?.bookmarks.remove(existing.id)
-        if (targetUrl === currentUrlRef.current) setBookmarked(false)
+        setBookmarked(false)
         addToast('Removed bookmark', 'info')
       }
     } else {
-      const activeTab = tabOverride || (tabsRef.current || []).find(t => t.id === activeTabIdRef.current)
+      const activeTab = (tabsRef.current || []).find(t => t.id === activeTabIdRef.current)
       await nexus?.bookmarks.add({
-        url: targetUrl,
-        title: activeTab?.title || targetUrl,
+        url,
+        title: activeTab?.title || url,
         favicon: activeTab?.favicon || null,
       })
-      if (targetUrl === currentUrlRef.current) setBookmarked(true)
+      setBookmarked(true)
       addToast('Saved bookmark ★', 'success')
     }
   }, [addToast])
@@ -611,6 +608,10 @@ export default function App() {
 
     const unbindMode = nexus.on.modeChanged(setMode)
 
+    const unbindNavErr = nexus.on.navError?.(({ message }) => {
+      if (message) addToast(message, 'error')
+    })
+
     const unbindHome = nexus.on.showHome(() => {
       setCurrentUrl('nexusweb://home')
       setBookmarked(false)
@@ -706,6 +707,7 @@ export default function App() {
       unbindPrivacy?.()
       unbindActive?.()
       unbindMode?.()
+      unbindNavErr?.()
       unbindHome?.()
       unbindSplit?.()
       unbindZoom?.()
@@ -726,16 +728,17 @@ export default function App() {
       unbindTriggerOpenFile?.()
       unbindSettings?.()
     }
-  }, [applyTheme, addToast, handleNavigate, handleReopenClosedTab, handleToggleBookmark, togglePanel])
+    // Intentionally run once on mount — dynamic state is read via refs to prevent infinite listener/IPC churn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // ── Sync Active Tab URL ───────────────────────────────────────────────────
-  const activeTabUrl = tabs.find(t => t.id === activeTabId)?.url || ''
+  const activeTabUrl = activeTabId ? (tabs.find(t => t.id === activeTabId)?.url || 'nexusweb://home') : ''
   useEffect(() => {
-    if (!activeTabId) return
-    const url = activeTabUrl || 'nexusweb://home'
-    setCurrentUrl(url)
-    if (url !== 'nexusweb://home') {
-      nexus?.bookmarks.check(url).then(setBookmarked)
+    if (!activeTabId || !activeTabUrl) return
+    setCurrentUrl(activeTabUrl)
+    if (activeTabUrl !== 'nexusweb://home') {
+      nexus?.bookmarks.check(activeTabUrl).then(setBookmarked)
     } else {
       setBookmarked(false)
     }

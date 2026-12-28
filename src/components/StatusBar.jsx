@@ -31,10 +31,8 @@ export default function StatusBar({
       }
     }
     checkServer()
-    const timer = setInterval(checkServer, 6000)
     return () => {
       mounted = false
-      clearInterval(timer)
     }
   }, [])
 
@@ -55,7 +53,7 @@ export default function StatusBar({
     }
 
     fetchMem()
-    interval = setInterval(fetchMem, 5000)
+    interval = setInterval(fetchMem, 15000)
 
     const handleVisibility = () => {
       if (typeof document !== 'undefined' && !document.hidden) fetchMem()
@@ -288,7 +286,7 @@ export default function StatusBar({
             onError={e => e.currentTarget.style.display = 'none'}
           />
         )}
-        <span>{isPrivateDen ? 'NeXusWeb v10.5.5 • Private Den' : 'NeXusWeb v10.5.5'}</span>
+        <span>{isPrivateDen ? 'NeXusWeb v11.0.0 • Private Den' : 'NeXusWeb v11.0.0'}</span>
       </div>
 
       <div style={{ width: 1, height: 14, background: 'var(--border-subtle)' }} />

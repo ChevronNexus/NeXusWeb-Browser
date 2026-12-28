@@ -139,7 +139,7 @@ export default function WelcomeModal({
             </div>
             <div>
               <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                NeXusWeb <span style={{ color: 'var(--accent-primary)', fontSize: 11, fontWeight: 700 }}>V10.5.5</span>
+                NeXusWeb <span style={{ color: 'var(--accent-primary)', fontSize: 11, fontWeight: 700 }}>V11.0.0</span>
               </div>
               <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>First-Time Setup Experience</div>
             </div>

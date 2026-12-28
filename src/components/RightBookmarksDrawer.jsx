@@ -143,6 +143,12 @@ export default function RightBookmarksDrawer({
       )
     : bookmarks
 
+  useEffect(() => {
+    if (!isOpen) return
+    window.nexus?.setDrawerWidth?.(320)
+    return () => window.nexus?.setDrawerWidth?.(0)
+  }, [isOpen])
+
   if (!isOpen) return null
 
   return (
@@ -158,14 +164,12 @@ export default function RightBookmarksDrawer({
         right: 0,
         bottom: 0,
         width: 320,
-        background: 'var(--bg-card)',
-        backdropFilter: 'var(--glass-blur)',
-        WebkitBackdropFilter: 'var(--glass-blur)',
+        background: 'var(--bg-base)',
         borderLeft: '1px solid var(--glass-border)',
         zIndex: 90,
         display: 'flex',
         flexDirection: 'column',
-        boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.45)',
+        boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.28)',
         animation: 'slide-in-right 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards',
       }}
     >

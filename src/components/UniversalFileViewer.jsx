@@ -10,76 +10,6 @@ import {
 
 const nexus = window.nexus
 
-const DOCX_ALLOWED_TAGS = new Set([
-  'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BR', 'HR',
-  'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 'SUB', 'SUP', 'MARK',
-  'UL', 'OL', 'LI', 'BLOCKQUOTE', 'PRE', 'CODE',
-  'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD',
-  'A', 'IMG', 'SPAN', 'DIV',
-])
-
-function isSafeDocxHref(urlStr) {
-  try {
-    const u = new URL(urlStr, 'https://example.invalid')
-    return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:'
-  } catch {
-    return false
-  }
-}
-
-function isSafeDocxImgSrc(urlStr) {
-  const trimmed = String(urlStr || '').trim()
-  if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(trimmed)) return true
-  try {
-    const u = new URL(trimmed)
-    return u.protocol === 'https:' || u.protocol === 'http:'
-  } catch {
-    return false
-  }
-}
-
-function sanitizeDocxHtml(rawHtml) {
-  if (typeof DOMParser === 'undefined') return ''
-  const doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html')
-  const walk = (node) => {
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType === Node.COMMENT_NODE) {
-        child.remove()
-        continue
-      }
-      if (child.nodeType !== Node.ELEMENT_NODE) continue
-      const tag = child.tagName.toUpperCase()
-      if (!DOCX_ALLOWED_TAGS.has(tag)) {
-        if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'FORM', 'INPUT', 'BUTTON'].includes(tag)) {
-          child.remove()
-        } else {
-          walk(child)
-          child.replaceWith(...Array.from(child.childNodes))
-        }
-        continue
-      }
-      for (const attr of Array.from(child.attributes)) {
-        const name = attr.name.toLowerCase()
-        if (tag === 'A' && name === 'href' && isSafeDocxHref(attr.value)) {
-          child.setAttribute('rel', 'noopener noreferrer')
-          child.setAttribute('target', '_blank')
-          continue
-        }
-        if (tag === 'IMG' && (name === 'alt' || (name === 'src' && isSafeDocxImgSrc(attr.value)))) {
-          continue
-        }
-        if ((tag === 'TD' || tag === 'TH') && (name === 'colspan' || name === 'rowspan')) {
-          continue
-        }
-        child.removeAttribute(attr.name)
-      }
-      walk(child)
-    }
-  }
-  walk(doc.body)
-  return doc.body.innerHTML
-}
-
 export default function UniversalFileViewer({
   initialPath = null,
   initialBlob = null,
@@ -105,7 +35,6 @@ export default function UniversalFileViewer({
 
   // Document Controls State
   const [docHtml, setDocHtml] = useState('')
-  const [docError, setDocError] = useState(null)
   const [docTheme, setDocTheme] = useState('dark') // 'dark' | 'sepia' | 'light'
   const [fontSize, setFontSize] = useState(15)
   const [lineWrap, setLineWrap] = useState(true)
@@ -136,7 +65,6 @@ export default function UniversalFileViewer({
     setPanPosition({ x: 0, y: 0 })
     setHeicConvertedUrl(null)
     setDocHtml('')
-    setDocError(null)
 
     try {
       if (filePath) {
@@ -192,12 +120,11 @@ export default function UniversalFileViewer({
 
         if (arrayBuffer) {
           const result = await mammoth.convertToHtml({ arrayBuffer })
-          setDocHtml(sanitizeDocxHtml(result.value || '<p><em>Empty Word Document</em></p>'))
+          setDocHtml(result.value || '<p><em>Empty Word Document</em></p>')
         }
       } catch (docErr) {
         console.error('[UniversalFileViewer] Mammoth conversion error:', docErr)
-        setDocHtml('')
-        setDocError(`Failed to parse Word document: ${docErr?.message || 'Unknown error'}`)
+        setDocHtml(`<div style="color: #ef4444; padding: 20px;">Failed to parse Word document: ${docErr.message}</div>`)
       }
     }
 
@@ -810,13 +737,8 @@ export default function UniversalFileViewer({
                 lineHeight: 1.7,
                 boxShadow: '0 25px 60px rgba(0,0,0,0.5)',
               }}
-            >
-              {docError ? (
-                <div style={{ color: '#ef4444', padding: 20 }}>{docError}</div>
-              ) : (
-                <div dangerouslySetInnerHTML={{ __html: docHtml }} />
-              )}
-            </div>
+              dangerouslySetInnerHTML={{ __html: docHtml }}
+            />
           </div>
         )}
 

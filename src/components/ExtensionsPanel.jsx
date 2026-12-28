@@ -5,8 +5,10 @@ import { Puzzle, Plus, Trash2, Code2, Check, X, Download, FolderOpen, Power, Spa
 const nexus = window.nexus
 
 export default function ExtensionsPanel({ onClose }) {
-  // Native Proxy / VPN Tunnel
+  // Zero-Restart Proxy Relay
   const [activeProxyRegion, setActiveProxyRegion] = useState('direct')
+  const [isProxyTunnel, setIsProxyTunnel] = useState(false)
+  const [isThirdPartyRelay, setIsThirdPartyRelay] = useState(false)
   const [proxyStatusMsg, setProxyStatusMsg] = useState(null)
   const [customProxyStr, setCustomProxyStr] = useState('')
 
@@ -25,32 +27,49 @@ export default function ExtensionsPanel({ onClose }) {
   const [newCode, setNewCode] = useState('')
 
   const PROXY_REGIONS = [
-    { id: 'direct', label: 'Direct', code: 'OFF', desc: 'Direct connection (No VPN)' },
-    { id: 'nl', label: 'Netherlands', code: 'NL', rules: 'https=https://nl126.servefaststatic.work:443;http=https://nl126.servefaststatic.work:443', desc: 'Amsterdam High-Speed (5.255.97.220)' },
-    { id: 'sg', label: 'Singapore', code: 'SG', rules: 'https=https://sg4.cdnflow.net:3178;http=https://sg4.cdnflow.net:3178', desc: 'Singapore Asia-Pacific (23.106.249.36)' },
-    { id: 'us', label: 'United States', code: 'US', rules: 'https=https://us25.datafrenzy.org:4463;http=https://us25.datafrenzy.org:4463', desc: 'United States (162.210.194.37)' },
-    { id: 'uk', label: 'United Kingdom', code: 'UK', rules: 'https=https://uk25.contentnode.net:16927;http=https://uk25.contentnode.net:16927', desc: 'London High-Speed (23.106.56.35)' },
+    { id: 'direct', label: 'Direct', code: 'OFF', desc: 'Direct OS connection (default)' },
+    { id: 'sg', label: 'Singapore', code: 'SG', desc: 'Third-party public HTTPS relay (verified online)' },
+    { id: 'uk', label: 'UK', code: 'UK', desc: 'Third-party public HTTPS relay (verified online)' },
+    { id: 'nl', label: 'Netherlands', code: 'NL', desc: 'Third-party public HTTPS relay (timeout in last check)' },
+    { id: 'us', label: 'United States', code: 'US', desc: 'Offline (TCP timeout)', offline: true },
   ]
 
   const handleSelectProxyRegion = async (reg) => {
-    setActiveProxyRegion(reg.id)
-    if (reg.id === 'direct') {
-      await nexus?.proxy?.setConfig({ mode: 'direct' })
-      setProxyStatusMsg({ type: 'success', text: 'Routed traffic directly (No proxy)' })
-    } else {
-      await nexus?.proxy?.setConfig({ mode: 'fixed_servers', proxyRules: reg.rules, region: reg.id })
-      setProxyStatusMsg({ type: 'vpn', text: `VPN Tunnel Active: ${reg.label} (${reg.code})` })
+    if (reg.offline) {
+      setProxyStatusMsg({ type: 'error', text: 'US relay is offline. Choose SG, UK, Direct, or a custom proxy.' })
+      setTimeout(() => setProxyStatusMsg(null), 5000)
+      return
     }
-    setTimeout(() => setProxyStatusMsg(null), 4000)
+    const res = await nexus?.proxy?.setMode?.(reg.id)
+    if (res?.success) {
+      setActiveProxyRegion(reg.id)
+      setIsProxyTunnel(reg.id !== 'direct')
+      setIsThirdPartyRelay(reg.id !== 'direct')
+      if (reg.id === 'direct') {
+        setProxyStatusMsg({ type: 'info', text: 'Direct connection active (zero restart).' })
+      } else {
+        setProxyStatusMsg({ type: 'warn', text: `${reg.label} public relay active live (zero restart). Avoid for banking or passwords.` })
+      }
+    } else {
+      setProxyStatusMsg({ type: 'error', text: res?.error || 'Could not switch proxy relay.' })
+    }
+    setTimeout(() => setProxyStatusMsg(null), 6000)
   }
 
   const handleApplyCustomProxy = async (e) => {
     e?.preventDefault()
-    if (!customProxyStr.trim()) return
-    setActiveProxyRegion('custom')
-    await nexus?.proxy?.setConfig({ mode: 'fixed_servers', proxyRules: customProxyStr.trim(), region: 'custom' })
-    setProxyStatusMsg({ type: 'vpn', text: `Custom Proxy Applied: ${customProxyStr.trim()}` })
-    setTimeout(() => setProxyStatusMsg(null), 4000)
+    const val = customProxyStr.trim()
+    if (!val) return
+    const res = await nexus?.proxy?.setCustom?.(val)
+    if (res?.success) {
+      setActiveProxyRegion('custom')
+      setIsProxyTunnel(true)
+      setIsThirdPartyRelay(false)
+      setProxyStatusMsg({ type: 'vpn', text: `Custom proxy live (${val}) via local Rust relay — zero restart.` })
+    } else {
+      setProxyStatusMsg({ type: 'error', text: res?.error || 'Invalid proxy URL. Use http://, https://, or socks5://.' })
+    }
+    setTimeout(() => setProxyStatusMsg(null), 7000)
   }
 
   const loadAll = async () => {
@@ -61,6 +80,9 @@ export default function ExtensionsPanel({ onClose }) {
       setExtensions(uList || [])
       const pConf = await nexus?.proxy?.getConfig()
       if (pConf?.region) setActiveProxyRegion(pConf.region)
+      setIsProxyTunnel(!!pConf?.isTunnel)
+      setIsThirdPartyRelay(!!pConf?.isThirdParty)
+      if (pConf?.mode === 'custom' && pConf?.proxyRules) setCustomProxyStr(pConf.proxyRules)
     } catch (e) {}
   }
 
@@ -171,30 +193,30 @@ export default function ExtensionsPanel({ onClose }) {
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '12px 14px 28px' }}>
         
-        {/* ── Quick VPN & Global Proxy Tunnel Switcher ─────────────────── */}
+        {/* ── Zero-Restart Proxy Relay & Custom Proxy Routing ─────────────────── */}
         <div style={{
-          background: activeProxyRegion !== 'direct' ? 'rgba(34, 197, 94, 0.08)' : 'rgba(255, 255, 255, 0.04)',
-          border: `1px solid ${activeProxyRegion !== 'direct' ? 'rgba(34, 197, 94, 0.4)' : 'var(--border-subtle)'}`,
+          background: isProxyTunnel && !isThirdPartyRelay ? 'rgba(34, 197, 94, 0.08)' : isThirdPartyRelay ? 'rgba(245, 158, 11, 0.08)' : 'rgba(255, 255, 255, 0.04)',
+          border: `1px solid ${isProxyTunnel && !isThirdPartyRelay ? 'rgba(34, 197, 94, 0.4)' : isThirdPartyRelay ? 'rgba(245, 158, 11, 0.4)' : 'var(--border-subtle)'}`,
           borderRadius: 'var(--radius-md)',
           padding: '14px',
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 13, color: activeProxyRegion !== 'direct' ? 'var(--green)' : 'var(--text-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 13, color: isProxyTunnel && !isThirdPartyRelay ? 'var(--green)' : 'var(--text-primary)' }}>
               <Shield size={16} />
-              <span>Quick VPN Tunnel & Proxy</span>
+              <span>Proxy Relay & Custom Proxy</span>
             </div>
             <span style={{
-              fontSize: 10,
+              fontSize: 9.5,
               padding: '2px 6px',
               borderRadius: 4,
               fontWeight: 700,
-              background: activeProxyRegion !== 'direct' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-              color: activeProxyRegion !== 'direct' ? 'var(--green)' : 'var(--text-muted)',
+              background: isProxyTunnel && !isThirdPartyRelay ? 'rgba(34, 197, 94, 0.2)' : isThirdPartyRelay ? 'rgba(245, 158, 11, 0.22)' : 'rgba(255, 255, 255, 0.08)',
+              color: isProxyTunnel && !isThirdPartyRelay ? 'var(--green)' : isThirdPartyRelay ? '#d97706' : 'var(--text-muted)',
             }}>
-              {activeProxyRegion !== 'direct' ? 'PROTECTED' : 'DIRECT'}
+              {isProxyTunnel && !isThirdPartyRelay ? 'CUSTOM PROXY' : isThirdPartyRelay ? 'PUBLIC RELAY' : 'DIRECT'}
             </span>
           </div>
 
@@ -203,15 +225,17 @@ export default function ExtensionsPanel({ onClose }) {
               <button
                 key={reg.id}
                 onClick={() => handleSelectProxyRegion(reg)}
+                disabled={reg.offline}
                 style={{
-                  background: activeProxyRegion === reg.id ? 'var(--accent-primary)' : 'var(--bg-elevated)',
-                  border: `1px solid ${activeProxyRegion === reg.id ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
+                  background: activeProxyRegion === reg.id ? (reg.id === 'direct' ? '#0ea5e9' : '#d97706') : 'var(--bg-elevated)',
+                  border: `1px solid ${activeProxyRegion === reg.id ? (reg.id === 'direct' ? '#0ea5e9' : '#d97706') : 'var(--border-subtle)'}`,
                   borderRadius: 'var(--radius-sm)',
-                  color: activeProxyRegion === reg.id ? '#000' : 'var(--text-primary)',
+                  color: activeProxyRegion === reg.id ? '#ffffff' : 'var(--text-primary)',
                   fontWeight: 600,
                   fontSize: 11,
                   padding: '7px 6px',
-                  cursor: 'pointer',
+                  cursor: reg.offline ? 'not-allowed' : 'pointer',
+                  opacity: reg.offline ? 0.45 : 1,
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -222,17 +246,57 @@ export default function ExtensionsPanel({ onClose }) {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {reg.id === 'direct' ? <Wifi size={13} /> : <Globe size={13} />}
-                  <span style={{ fontSize: 10, fontWeight: 700, opacity: 0.8 }}>{reg.code}</span>
+                  <span style={{ fontSize: 10, fontWeight: 700, opacity: 0.85 }}>{reg.code}</span>
                 </div>
                 <span>{reg.label}</span>
               </button>
             ))}
           </div>
 
+          <form onSubmit={handleApplyCustomProxy} style={{ display: 'flex', gap: 6 }}>
+            <input
+              type="text"
+              value={customProxyStr}
+              onChange={(e) => setCustomProxyStr(e.target.value)}
+              placeholder="http://, https://, or socks5://host:port"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                padding: '6px 8px',
+                fontSize: 11,
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-elevated)',
+                color: 'var(--text-primary)',
+                outline: 'none',
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                padding: '6px 10px',
+                fontSize: 11,
+                fontWeight: 700,
+                borderRadius: 'var(--radius-sm)',
+                border: 'none',
+                background: '#0ea5e9',
+                color: '#fff',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              Apply
+            </button>
+          </form>
+
+          <div style={{ fontSize: 10.5, color: 'var(--text-muted)', lineHeight: 1.4 }}>
+            Switching routes updates live via the local Rust relay with zero restart. SG/UK/NL are third-party public proxies (avoid for banking/logins); ChevronNexus WireGuard VPN is planned for V11.5.0.
+          </div>
+
           {proxyStatusMsg && (
             <div style={{
               fontSize: 11,
-              color: proxyStatusMsg.type === 'vpn' ? 'var(--green)' : 'var(--accent-primary)',
+              color: proxyStatusMsg.type === 'vpn' ? 'var(--green)' : proxyStatusMsg.type === 'error' ? 'var(--red)' : proxyStatusMsg.type === 'warn' ? '#d97706' : 'var(--accent-primary)',
               fontWeight: 600,
               display: 'flex',
               alignItems: 'center',

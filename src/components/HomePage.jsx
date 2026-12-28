@@ -72,11 +72,11 @@ export default function HomePage({
   useEffect(() => {
     const updateClock = () => {
       const now = new Date()
-      setTimeStr(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+      setTimeStr(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
       setDateStr(now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))
     }
     updateClock()
-    const timer = setInterval(updateClock, 1000)
+    const timer = setInterval(updateClock, 15000)
     return () => clearInterval(timer)
   }, [])
 
@@ -95,6 +95,9 @@ export default function HomePage({
 
   useEffect(() => {
     scanPorts()
+    window.nexus?.proxy?.getConfig?.().then((conf) => {
+      if (conf) setVpnConfig(conf)
+    }).catch(() => {})
   }, [])
 
   const searchEngines = [
@@ -120,12 +123,13 @@ export default function HomePage({
   }
 
   const handleSetVpnRegion = async (region) => {
-    if (region === 'direct') {
-      await window.nexus?.proxy?.setMode?.('direct', 'direct')
-      setVpnConfig({ mode: 'direct', region: 'direct' })
-    } else {
-      const res = await window.nexus?.proxy?.setMode?.('proxy', region)
-      setVpnConfig(res?.config || { mode: 'proxy', region })
+    const res = await window.nexus?.proxy?.setMode?.(region)
+    if (res?.success) {
+      setVpnConfig({
+        mode: region === 'direct' ? 'direct' : 'relay',
+        region,
+        isThirdParty: region !== 'direct',
+      })
     }
   }
 
@@ -249,7 +253,7 @@ export default function HomePage({
                   color: 'var(--text-primary)',
                 }}
               >
-                NeXusWeb <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-primary)', letterSpacing: '0.04em' }}>V10.5.5</span>
+                NeXusWeb <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-primary)', letterSpacing: '0.04em' }}>V11.0.0</span>
               </h1>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
                 Sovereign Personal Computing & Local Infrastructure
@@ -405,7 +409,7 @@ export default function HomePage({
               <Clock size={14} color="var(--text-secondary)" />
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.03em' }}>
-                  {timeStr || '00:00:00'}
+                  {timeStr || '00:00'}
                 </span>
                 <span style={{ fontSize: 9.5, fontWeight: 600, color: 'var(--text-muted)' }}>
                   {dateStr || 'Loading...'}
@@ -561,20 +565,24 @@ export default function HomePage({
                 <Shield size={18} />
               </div>
               <span className="glass-pill" style={{ fontSize: 9.5 }}>
-                {vpnConfig.mode !== 'direct' ? vpnConfig.region?.toUpperCase() : 'DIRECT'}
+                {vpnConfig.mode === 'custom'
+                  ? 'CUSTOM'
+                  : vpnConfig.mode === 'relay'
+                  ? `RELAY ${vpnConfig.region?.toUpperCase()}`
+                  : 'DIRECT'}
               </span>
             </div>
 
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 3 }}>Privacy Tunnel</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 3 }}>Proxy Relay</div>
               <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                Encrypted DNS-over-HTTPS multi-region tunnel.
+                Zero-restart third-party relays &amp; custom proxy routing.
               </div>
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 'auto' }}>
-              {['direct', 'nl', 'us', 'sg', 'uk', 'de'].map(reg => {
-                const isActive = (vpnConfig.region || 'direct') === reg
+              {['direct', 'sg', 'uk', 'nl'].map(reg => {
+                const isActive = (vpnConfig.region || 'direct') === reg && (reg === 'direct' || vpnConfig.mode === 'relay')
                 return (
                   <button
                     key={reg}

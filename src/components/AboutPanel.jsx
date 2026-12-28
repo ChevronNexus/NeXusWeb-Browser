@@ -213,7 +213,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
       version: 'Release V10.5.5',
       title: 'Final Electron Edition — Security Hardened, Lean Packaging & Bug-Free Polish',
       badge: 'Final Electron',
-      highlight: true,
+      highlight: false,
       items: [
         'Lean packaging pipeline removing ~332 MB of leftover legacy binaries from app.asar.',
         'DPAPI / safeStorage encryption at rest for Password Vault, Autofill Profiles & Sync credentials.',
@@ -221,6 +221,30 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
         'Honest app.getAppMetrics() memory telemetry, real tab hibernation with scroll restore, and exact-PID cleanup.',
         'Windows D3D11 hardware video decode, accurate Chromium 120 UA/Client Hints, and fixed Chrome VPN/Proxy bridge auth.',
         'Single-instance lock, multi-window isolation, XSS/injection hardening, atomic JSON storage, and HTTPS SHA-256 updater.',
+      ],
+    },
+    {
+      version: 'Release V11.0.0',
+      title: 'Native Tauri 2 + Rust Core — Zero Electron, Low-RAM Engine & Exact NeXusWeb UI',
+      badge: 'Current Release',
+      highlight: true,
+      items: [
+        'Replaced Electron 28 + Node.js runtime with a native Rust Tauri 2 core (~8.4 MB binary, ~5.7 MB core RAM) keeping the exact NeXusWeb frameless UI.',
+        'Native multi-tab WebView2 child browser views (Chromium 159) in one shared browser environment with SQLite WAL storage for Bookmarks, History, Settings & Notes.',
+        'Automatic WebView2 Low-Memory Target (ICoreWebView2_19) on hidden tabs and idle shell UI, plus manual & auto Working-Set RAM compaction.',
+        'Cached child-PID telemetry eliminating full Windows process scans on every poll, plus resized 256px bundled UI logos (-92% asset weight).',
+        'Real LAN / STRICT / DEV mode filtering, ephemeral Private Den windows, encrypted DoH / custom proxy & live IP check, PTY Terminal, Port Manager, Vault, and offline TOTP SVG QR.',
+      ],
+    },
+    {
+      version: 'Roadmap V11.5.0',
+      title: 'Upcoming Next Milestone — VPN/Extensions, Reader & Cross-Platform',
+      badge: 'Planned',
+      highlight: false,
+      items: [
+        'WebView2 Extension Loader (AreBrowserExtensionsEnabled + unpacked / .crx sideloading).',
+        'Native Reader View script injection, Find-in-Page, screenshot capture, and NSIS installer packaging.',
+        'Linux & macOS 14+ (Sonoma+) cross-platform builds.',
       ],
     },
   ]
@@ -382,7 +406,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
                     borderColor: 'rgba(0, 212, 255, 0.3)',
                     background: 'rgba(0, 212, 255, 0.1)',
                   }}>
-                    NeXusWeb v10.5.5 Final Electron Release
+                    NeXusWeb v11.0.0 (Tauri 2 + Rust + WebView2)
                   </span>
 
                   <a
@@ -470,25 +494,25 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               </div>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>GitHub Releases & Update Center</span>
+                  <span>Runtime & Update Center</span>
                   <span className="glass-pill" style={{
                     fontSize: 10,
                     fontWeight: 700,
                     color: 'var(--green)',
                   }}>
-                    v10.5.5 Stable
+                    v11.0.0 Active
                   </span>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                   {checkingUpdate
-                    ? 'Connecting to ChevronNexus/NeXusWeb-Browser on GitHub...'
+                    ? 'Checking NeXusWeb release channel...'
                     : updateStatus === 'latest'
-                      ? 'You are running the final Electron build of NeXusWeb v10.5.5.'
+                      ? 'You are running NeXusWeb v11.0.0 (Tauri 2 + Rust + WebView2 159).'
                       : updateStatus === 'available'
-                        ? 'New release found on GitHub! Open Settings to download and install.'
+                        ? 'New release found on GitHub! Open Settings to view details.'
                         : updateStatus === 'installing'
-                          ? 'Launching setup & upgrade wizard...'
-                          : 'Automated GitHub Releases updates preserve 100% of user data.'}
+                          ? 'Opening release information...'
+                          : 'Next planned release: V11.5.0 (Proxy/VPN, Extensions, Reader View, Linux & macOS 14+).'}
                 </div>
               </div>
             </div>
@@ -507,13 +531,12 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               </button>
 
               <button
-                onClick={handleCheckUpdates}
-                disabled={checkingUpdate}
+                onClick={handleLaunchUpgrader}
                 className="glass-btn glass-btn-primary"
                 style={{ fontSize: 12, padding: '7px 16px' }}
               >
                 <Download size={14} />
-                <span>{checkingUpdate ? 'Checking…' : 'Check for Updates'}</span>
+                <span>Check Updates</span>
               </button>
             </div>
           </div>
@@ -686,7 +709,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               <div className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg-surface)' }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <FileText size={15} style={{ color: 'var(--accent-primary)' }} />
-                  <span>✨“„ Documents & Office</span>
+                  <span>Documents & Office</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                   {[
@@ -714,7 +737,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               <div className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg-surface)' }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Sparkles size={15} style={{ color: '#c084fc' }} />
-                  <span>✨–¼ Images & Graphics</span>
+                  <span>Images & Graphics</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                   {[
@@ -740,7 +763,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               <div className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg-surface)' }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Film size={15} style={{ color: 'var(--green)' }} />
-                  <span>✨Žµ Audio & ✨Ž¬ Video</span>
+                  <span>Audio & Video</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                   {[
@@ -828,7 +851,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
             </div>
           </div>
 
-          {/* 6. Complete Architecture & Prototype Evolution (V1 -> V10.5.5) */}
+          {/* 6. Complete Architecture & Prototype Evolution (V1 -> V11.0.0) */}
           <div className="glass-card" style={{
             padding: '20px',
             display: 'flex',
@@ -846,7 +869,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               gap: 8,
             }}>
               <Sparkles size={14} style={{ color: 'var(--accent-primary)' }} />
-              <span>Architecture & Prototype Evolution (V1 → V10.5.5)</span>
+              <span>Architecture & Prototype Evolution (V1 → V11.0.0)</span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
