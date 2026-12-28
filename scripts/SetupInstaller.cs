@@ -242,10 +242,20 @@ namespace ChevronNexus.NeXusWeb.Setup
                     Directory.CreateDirectory(targetDir);
                 }
 
-                // Clean up legacy Electron 28 binaries when upgrading from v10.5.5 in-place
-                foreach (var oldExe in new[] { "NeXusWeb-V10.5.5.exe", "NeXusWeb-V10.5.exe", "NeXusWeb-V10.exe" })
+                // Clean up legacy Electron 28 binaries & files when upgrading from v10.5.5 in-place
+                foreach (var oldFile in new[] {
+                    "NeXusWeb-V10.5.5.exe", "NeXusWeb-V10.5.exe", "NeXusWeb-V10.exe",
+                    "ffmpeg.dll", "d3dcompiler_47.dll", "libEGL.dll", "libGLESv2.dll",
+                    "vk_swiftshader.dll", "vulkan-1.dll", "icudtl.dat", "snapshot_blob.bin",
+                    "v8_context_snapshot.bin", "chrome_100_percent.pak", "chrome_200_percent.pak",
+                    "resources.pak", "LICENSE.electron.txt", "LICENSES.chromium.html", "vk_swiftshader_icd.json"
+                })
                 {
-                    try { File.Delete(Path.Combine(targetDir, oldExe)); } catch { }
+                    try { File.Delete(Path.Combine(targetDir, oldFile)); } catch { }
+                }
+                foreach (var oldOld in Directory.GetFiles(targetDir, "*.old"))
+                {
+                    try { File.Delete(oldOld); } catch { }
                 }
                 foreach (var oldDir in new[] { "resources", "locales", "swiftshader" })
                 {
@@ -403,7 +413,23 @@ namespace ChevronNexus.NeXusWeb.Setup
                         else
                         {
                             Directory.CreateDirectory(Path.GetDirectoryName(destPath));
-                            entry.ExtractToFile(destPath, true);
+                            try
+                            {
+                                entry.ExtractToFile(destPath, true);
+                            }
+                            catch (IOException)
+                            {
+                                // On Windows, a currently running updater.exe cannot be overwritten directly,
+                                // but CAN be renamed out of the way so the new binary + remaining files extract cleanly.
+                                try
+                                {
+                                    string oldBackup = destPath + ".old";
+                                    if (File.Exists(oldBackup)) File.Delete(oldBackup);
+                                    if (File.Exists(destPath)) File.Move(destPath, oldBackup);
+                                    entry.ExtractToFile(destPath, true);
+                                }
+                                catch { }
+                            }
                         }
                         int pct = 25 + (int)((current / (float)count) * 60);
                         if (progressCallback != null) progressCallback(pct, "Extracting: " + entry.Name);
@@ -436,7 +462,23 @@ namespace ChevronNexus.NeXusWeb.Setup
                         else
                         {
                             Directory.CreateDirectory(Path.GetDirectoryName(destPath));
-                            entry.ExtractToFile(destPath, true);
+                            try
+                            {
+                                entry.ExtractToFile(destPath, true);
+                            }
+                            catch (IOException)
+                            {
+                                // On Windows, a currently running updater.exe cannot be overwritten directly,
+                                // but CAN be renamed out of the way so the new binary + remaining files extract cleanly.
+                                try
+                                {
+                                    string oldBackup = destPath + ".old";
+                                    if (File.Exists(oldBackup)) File.Delete(oldBackup);
+                                    if (File.Exists(destPath)) File.Move(destPath, oldBackup);
+                                    entry.ExtractToFile(destPath, true);
+                                }
+                                catch { }
+                            }
                         }
                         int pct = 30 + (int)((current / (float)count) * 55);
                         if (progressCallback != null) progressCallback(pct, "Extracting: " + entry.Name);
