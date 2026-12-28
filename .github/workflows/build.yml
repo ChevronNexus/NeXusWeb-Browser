@@ -1,15 +1,15 @@
-name: Build & Package NeXusWeb V10.5.5
+name: Build NeXusWeb V11.0.0
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build-windows:
-    name: Build & Package Windows x64 (V10.5.5)
+    name: Build Windows x64 (V11.0.0)
     runs-on: windows-latest
 
     steps:
@@ -20,19 +20,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Frontend Dependencies
+        run: npm install
 
       - name: Build Vite Frontend
-        run: npm run build:vite
+        run: npm run build
 
-      - name: Package Windows x64 App
-        run: npm run package
+      - name: Build Rust Core (Tauri 2)
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml
 
-      - name: Upload Packaged Artifact
+      - name: Upload V11.0.0 Binary Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NeXusWeb-V10.5.5-win32-x64
-          path: 'dist-electron/NeXusWeb-V10.5.5-win32-x64/'
+          name: NeXusWeb-V11.0.0-win32-x64
+          path: 'src-tauri/target/release/nexusweb-v11-tauri.exe'
