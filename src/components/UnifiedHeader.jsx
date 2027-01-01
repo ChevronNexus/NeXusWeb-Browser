@@ -62,7 +62,11 @@ export default function UnifiedHeader({
 
   useEffect(() => {
     const handleWindowState = (state) => {
-      setIsMaximized(state === 'maximized')
+      if (typeof state === 'object' && state !== null) {
+        setIsMaximized(!!state.isMaximized)
+      } else {
+        setIsMaximized(state === 'maximized')
+      }
     }
     const unsub = window.nexus?.window?.onStateChange
       ? window.nexus.window.onStateChange(handleWindowState)

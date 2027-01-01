@@ -141,7 +141,7 @@ const SEARCH_INDEX = [
   { section: 'accessibility', label: 'Text Scale, Contrast & Motion', desc: 'Font scaling, high contrast, dyslexic font, color filters', keywords: 'accessibility contrast font dyslexic motion focus caret' },
   { section: 'system', label: 'Default Browser & Diagnostics', desc: 'System integration, background watcher, data folder', keywords: 'default browser diagnostics watcher log system' },
   { section: 'system', label: 'Backup & Restore Settings', desc: 'Export or import full preferences JSON file', keywords: 'export import backup json restore preferences' },
-  { section: 'updates', label: 'Updates & GitHub Releases', desc: 'Check for NeXusWeb V11.x updates on GitHub', keywords: 'update release github version check' },
+  { section: 'updates', label: 'Updates & GitHub Releases', desc: 'Check for NeXusWeb V11.5.x updates on GitHub', keywords: 'update release github version check' },
   { section: 'reset', label: 'Reset All Settings', desc: 'Restore factory defaults safely', keywords: 'reset factory default restore' },
 ]
 
@@ -308,8 +308,8 @@ export default function SettingsPanel({
   const [ramStats, setRamStats] = useState(null)
   const [updaterState, setUpdaterState] = useState({
     status: 'idle',
-    currentVersion: '11.0.0',
-    latestVersion: '11.0.0',
+    currentVersion: '11.5.0',
+    latestVersion: '11.5.0',
     isUpdateAvailable: false,
     githubRepo: 'https://github.com/ChevronNexus/NeXusWeb-Browser',
   })
@@ -419,7 +419,7 @@ export default function SettingsPanel({
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(settings, null, 2))
     const a = document.createElement('a')
     a.href = dataStr
-    a.download = `NeXusWeb-V11-Settings-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `NeXusWeb-V11.5-Settings-${new Date().toISOString().slice(0, 10)}.json`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -459,7 +459,7 @@ export default function SettingsPanel({
     try {
       const res = await window.nexus?.updater?.check?.()
       if (res) setUpdaterState((prev) => ({ ...prev, ...res }))
-      onToast?.(res?.isUpdateAvailable ? `Update v${res.latestVersion} available!` : 'No newer release detected for V11.0.0', 'info')
+      onToast?.(res?.isUpdateAvailable ? `Update v${res.latestVersion} available!` : 'No newer release detected for V11.5.0', 'info')
     } catch (e) {
       onToast?.('Update check failed: ' + e.message, 'error')
     } finally {
@@ -516,7 +516,7 @@ export default function SettingsPanel({
             <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-primary)' }}>Settings</span>
           </div>
           <span className="glass-pill" style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--accent-primary)' }}>
-            v11.0.0
+            v11.5.0
           </span>
         </div>
 
@@ -1424,8 +1424,8 @@ export default function SettingsPanel({
                   </div>
                   <div className="settings-card">
                     <div className="settings-card-title"><span>Engine & Diagnostics</span></div>
-                    <SettingRow label="Current Runtime" desc="Tauri 2 + Rust host + OS WebView2. Built-in CEF Chromium runtime planned for V11.5.0." control={<span className="glass-pill" style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}>V11.0.0 · Rust</span>} />
-                    <SettingRow label="Local Data Directory" desc="SQLite database, debug.log, and isolated WebView cache." control={<span className="glass-pill" style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)' }}>%LOCALAPPDATA%\NeXusWeb-V11-Tauri</span>} />
+                    <SettingRow label="Current Runtime" desc="Bundled Chromium 158 (CEF) + Rust host with Windows sandbox enabled. Zero Edge/WebView2 dependency." control={<span className="glass-pill" style={{ fontSize: 11, fontFamily: 'var(--font-mono)' }}>V11.5.0 · CEF</span>} />
+                    <SettingRow label="Local Data Directory" desc="SQLite database, extensions, WireGuard profiles, and isolated CEF cache." control={<span className="glass-pill" style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)' }}>%LOCALAPPDATA%\ChevronNexus\NeXusWeb-V11.5</span>} />
                     <SettingRow label="Default Browser" desc={isDefaultBrowser ? 'NeXusWeb is registered as default.' : 'System registration lands with the V11.5 installer.'} chip="V11.5" chipKind="v115" control={<span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{isDefaultBrowser ? 'Default' : 'Not set'}</span>} />
                     <SettingRow label="Background Watcher" desc="Monitor local dev services when minimized." control={<Toggle checked={settings.backgroundWatcher !== false} onChange={(v) => updateSetting('backgroundWatcher', v)} label="Background Watcher" />} />
                   </div>
@@ -1440,44 +1440,14 @@ export default function SettingsPanel({
                     <span>Updates & Releases</span>
                   </div>
                   <div className="settings-card">
-                    <div className="settings-card-title"><span>Official Release Channel</span><StatusChip kind="active">v11.0.0 Preview</StatusChip></div>
+                    <div className="settings-card-title"><span>Official Release Channel</span><StatusChip kind="active">v11.5.0 CEF</StatusChip></div>
                     <SettingRow
                       label="Check GitHub Releases"
-                      desc={
-                        updaterState.error
-                          ? `Update check error: ${updaterState.error}`
-                          : updaterState.isUpdateAvailable
-                            ? `New version v${updaterState.latestVersion} is available!`
-                            : updaterState.status === 'up-to-date'
-                              ? 'You are running the latest NeXusWeb v11.0.0 release.'
-                              : 'Queries ChevronNexus/NeXusWeb-Browser for newer builds. Stable Electron line: v10.5.5.'
-                      }
+                      desc="Queries ChevronNexus/NeXusWeb-Browser for newer builds. Stable Electron line: v10.5.5."
                       control={
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                          {updaterState.isUpdateAvailable && updaterState.asset?.downloadUrl && (
-                            <button
-                              onClick={async () => {
-                                try {
-                                  onToast?.(`Downloading v${updaterState.latestVersion}…`, 'info')
-                                  const res = await window.nexus?.updater?.download?.(updaterState.asset.downloadUrl)
-                                  if (res?.success) {
-                                    onToast?.('Update verified! Launching updater…', 'success')
-                                    await window.nexus?.updater?.install?.()
-                                  }
-                                } catch (e) {
-                                  onToast?.('Update failed: ' + (e?.message || e), 'error')
-                                }
-                              }}
-                              className="glass-btn-primary"
-                              style={{ padding: '7px 14px', fontSize: 12, background: 'var(--green)', color: '#000' }}
-                            >
-                              <Download size={12} /> Download &amp; Install
-                            </button>
-                          )}
-                          <button onClick={handleCheckUpdates} disabled={checkingUpdates} className="glass-btn-primary" style={{ padding: '7px 14px', fontSize: 12 }}>
-                            <RefreshCw size={12} className={checkingUpdates ? 'spin-anim' : ''} /> {checkingUpdates ? 'Checking…' : 'Check Now'}
-                          </button>
-                        </div>
+                        <button onClick={handleCheckUpdates} disabled={checkingUpdates} className="glass-btn-primary" style={{ padding: '7px 14px', fontSize: 12 }}>
+                          <RefreshCw size={12} className={checkingUpdates ? 'spin-anim' : ''} /> {checkingUpdates ? 'Checking…' : 'Check Now'}
+                        </button>
                       }
                     />
                     <SettingRow

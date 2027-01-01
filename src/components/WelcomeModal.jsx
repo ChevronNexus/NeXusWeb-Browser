@@ -139,7 +139,7 @@ export default function WelcomeModal({
             </div>
             <div>
               <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                NeXusWeb <span style={{ color: 'var(--accent-primary)', fontSize: 11, fontWeight: 700 }}>V11.0.0</span>
+                NeXusWeb <span style={{ color: 'var(--accent-primary)', fontSize: 11, fontWeight: 700 }}>V11.5.0</span>
               </div>
               <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>First-Time Setup Experience</div>
             </div>
@@ -188,7 +188,7 @@ export default function WelcomeModal({
                 Welcome to Sovereign Computing
               </h2>
               <p style={{ fontSize: 13, color: 'var(--text-secondary)', maxWidth: 520, margin: '0 auto 24px', lineHeight: 1.6 }}>
-                NeXusWeb V10.5.5 is built from the ground up for privacy, 1.5x faster startup speed than traditional browsers, zero corporate telemetry, and isolated local development.
+                NeXusWeb V11.5.0 is built from the ground up for privacy, low-RAM Chromium 158 speed, zero corporate telemetry, and isolated local development.
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, textAlign: 'left' }}>

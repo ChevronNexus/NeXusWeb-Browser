@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter};
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
@@ -71,7 +70,12 @@ impl DownloadManager {
         Vec::new()
     }
 
-    pub fn start(&self, app: AppHandle, win_label: String, payload: &Value) -> Result<Value> {
+    pub fn start(
+        &self,
+        rt: &tokio::runtime::Handle,
+        win_id: i64,
+        payload: &Value,
+    ) -> Result<Value> {
         let url = payload
             .get("url")
             .and_then(|v| v.as_str())
@@ -119,23 +123,30 @@ impl DownloadManager {
             is_paused: false,
         };
         if let Ok(mut list) = self.items.lock() {
-            list.insert(0, item.clone());
+            list.insert(0, item);
         }
-        let _ = app.emit_to(&win_label, "nexus-downloads-updated", self.list());
+        crate::state::emit_to_shell(
+            win_id,
+            "nexus-downloads-updated",
+            serde_json::to_value(self.list()).unwrap_or(Value::Array(vec![])),
+        );
 
         let mgr = self.clone();
         let task_id = id.clone();
         let spawn_final = final_path.clone();
-        let emit_win = win_label.clone();
-        tauri::async_runtime::spawn(async move {
-            let res = stream_download(&app, &emit_win, &mgr, &task_id, &url, &part_path, &spawn_final).await;
+        rt.spawn(async move {
+            let res = stream_download(win_id, &mgr, &task_id, &url, &part_path, &spawn_final).await;
             if res.is_err() {
                 if let Ok(mut list) = mgr.items.lock() {
                     if let Some(entry) = list.iter_mut().find(|d| d.id == task_id) {
                         entry.state = "interrupted".to_string();
                     }
                 }
-                let _ = app.emit_to(&emit_win, "nexus-downloads-updated", mgr.list());
+                crate::state::emit_to_shell(
+                    win_id,
+                    "nexus-downloads-updated",
+                    serde_json::to_value(mgr.list()).unwrap_or(Value::Array(vec![])),
+                );
             }
         });
 
@@ -149,8 +160,7 @@ impl DownloadManager {
 }
 
 async fn stream_download(
-    app: &AppHandle,
-    win_label: &str,
+    win_id: i64,
     mgr: &DownloadManager,
     id: &str,
     url: &str,
@@ -176,7 +186,11 @@ async fn stream_download(
                 entry.total_bytes = total;
             }
         }
-        let _ = app.emit_to(win_label, "nexus-downloads-updated", mgr.list());
+        crate::state::emit_to_shell(
+            win_id,
+            "nexus-downloads-updated",
+            serde_json::to_value(mgr.list()).unwrap_or(Value::Array(vec![])),
+        );
     }
     file.flush().await?;
     drop(file);
@@ -189,6 +203,10 @@ async fn stream_download(
             entry.total_bytes = total.max(received);
         }
     }
-    let _ = app.emit_to(win_label, "nexus-downloads-updated", mgr.list());
+    crate::state::emit_to_shell(
+        win_id,
+        "nexus-downloads-updated",
+        serde_json::to_value(mgr.list()).unwrap_or(Value::Array(vec![])),
+    );
     Ok(())
 }

@@ -1,8 +1,8 @@
 {
-  "name": "nexusweb-v11-tauri",
-  "version": "11.0.0",
+  "name": "nexusweb-v11-5",
+  "version": "11.5.0",
   "private": true,
-  "description": "NeXusWeb V11 (Tauri 2 + Native OS WebView) â€” Exact V10.5.5 UI powered by Rust",
+  "description": "NeXusWeb V11.5 — Bundled Chromium 158 (CEF) + Rust Host",
   "author": "Chevron Nexus Software",
   "scripts": {
     "dev": "vite",

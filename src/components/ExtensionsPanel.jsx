@@ -116,10 +116,12 @@ export default function ExtensionsPanel({ onClose }) {
 
   // Load from local folder
   const handleInstallFromFolder = async () => {
+    const folder = window.prompt('Paste the full path to the unpacked extension folder (containing manifest.json):')
+    if (!folder || !folder.trim()) return
     try {
-      const res = await nexus?.extensions.installFromFolder()
+      const res = await nexus?.extensions.installFromFolder(folder.trim())
       if (res?.success) {
-        setInstallStatus({ type: 'success', text: `Loaded "${res.extension?.name || 'Extension'}" from folder!` })
+        setInstallStatus({ type: 'success', text: `Loaded "${res.extension?.name || 'Extension'}"! Restart NeXusWeb V11.5 to activate.` })
         loadAll()
       } else if (res?.error) {
         setInstallStatus({ type: 'error', text: res.error })
@@ -127,13 +129,13 @@ export default function ExtensionsPanel({ onClose }) {
     } catch (err) {
       setInstallStatus({ type: 'error', text: err.message })
     }
-    setTimeout(() => setInstallStatus(null), 5000)
+    setTimeout(() => setInstallStatus(null), 6000)
   }
 
   const handleToggleChromeExt = async (id, currentEnabled) => {
     const res = await nexus?.extensions.toggleChromeExtension(id, !currentEnabled)
     if (res?.success) {
-      setChromeExts(res.extensions || [])
+      setChromeExts(res.allExtensions || res.extensions || [])
     } else {
       loadAll()
     }
@@ -142,7 +144,7 @@ export default function ExtensionsPanel({ onClose }) {
   const handleRemoveChromeExt = async (id) => {
     const res = await nexus?.extensions.removeChromeExtension(id)
     if (res?.success) {
-      setChromeExts(res.extensions || [])
+      setChromeExts(res.allExtensions || res.extensions || [])
     } else {
       loadAll()
     }
@@ -290,7 +292,7 @@ export default function ExtensionsPanel({ onClose }) {
           </form>
 
           <div style={{ fontSize: 10.5, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-            Switching routes updates live via the local Rust relay with zero restart. SG/UK/NL are third-party public proxies (avoid for banking/logins); ChevronNexus WireGuard VPN is planned for V11.5.0.
+            Switching routes updates live via the local Rust relay with zero restart. SG/UK/NL are third-party public proxies (avoid for banking/logins); BYO WireGuard .conf tunnels are in Control Center → VPN & Proxy.
           </div>
 
           {proxyStatusMsg && (
@@ -344,12 +346,15 @@ export default function ExtensionsPanel({ onClose }) {
             </button>
           </div>
 
-          {/* Direct Store Links */}
+          {/* Direct Store Links (always open inside NeXusWeb tabs, never raw Chromium) */}
           <div style={{ display: 'flex', gap: 8 }}>
             <a
               href="https://chromewebstore.google.com/"
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={(e) => {
+                e.preventDefault()
+                nexus?.createTab?.('https://chromewebstore.google.com/')
+                onClose?.()
+              }}
               className="glass-btn"
               style={{
                 flex: 1,
@@ -362,6 +367,7 @@ export default function ExtensionsPanel({ onClose }) {
                 gap: 6,
                 textDecoration: 'none',
                 color: 'var(--text-primary)',
+                cursor: 'pointer',
               }}
             >
               <Globe size={13} style={{ color: '#4285F4' }} />
@@ -371,8 +377,11 @@ export default function ExtensionsPanel({ onClose }) {
 
             <a
               href="https://microsoftedge.microsoft.com/addons/Microsoft-Edge-Extensions-Home"
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={(e) => {
+                e.preventDefault()
+                nexus?.createTab?.('https://microsoftedge.microsoft.com/addons/Microsoft-Edge-Extensions-Home')
+                onClose?.()
+              }}
               className="glass-btn"
               style={{
                 flex: 1,
@@ -385,6 +394,7 @@ export default function ExtensionsPanel({ onClose }) {
                 gap: 6,
                 textDecoration: 'none',
                 color: 'var(--text-primary)',
+                cursor: 'pointer',
               }}
             >
               <Globe size={13} style={{ color: '#0078D7' }} />
@@ -442,19 +452,25 @@ export default function ExtensionsPanel({ onClose }) {
             <div style={{ display: 'flex', gap: 6, marginTop: -4 }}>
               <a
                 href={`https://chromewebstore.google.com/search/${encodeURIComponent(storeInput)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.preventDefault()
+                  nexus?.createTab?.(`https://chromewebstore.google.com/search/${encodeURIComponent(storeInput)}`)
+                  onClose?.()
+                }}
                 className="glass-btn"
-                style={{ flex: 1, padding: '4px 8px', fontSize: 10.5, textDecoration: 'none', color: 'var(--text-secondary)', textAlign: 'center' }}
+                style={{ flex: 1, padding: '4px 8px', fontSize: 10.5, textDecoration: 'none', color: 'var(--text-secondary)', textAlign: 'center', cursor: 'pointer' }}
               >
                 Search on Chrome Store →
               </a>
               <a
                 href={`https://microsoftedge.microsoft.com/addons/search?q=${encodeURIComponent(storeInput)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.preventDefault()
+                  nexus?.createTab?.(`https://microsoftedge.microsoft.com/addons/search?q=${encodeURIComponent(storeInput)}`)
+                  onClose?.()
+                }}
                 className="glass-btn"
-                style={{ flex: 1, padding: '4px 8px', fontSize: 10.5, textDecoration: 'none', color: 'var(--text-secondary)', textAlign: 'center' }}
+                style={{ flex: 1, padding: '4px 8px', fontSize: 10.5, textDecoration: 'none', color: 'var(--text-secondary)', textAlign: 'center', cursor: 'pointer' }}
               >
                 Search on Edge Add-ons →
               </a>
@@ -586,9 +602,14 @@ export default function ExtensionsPanel({ onClose }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {ext.enabled && (
                     <button
-                      onClick={() => {
-                        nexus?.extensions.openPopup(ext.id)
-                        onClose?.()
+                      onClick={async () => {
+                        const res = await nexus?.extensions.openPopup(ext.id)
+                        if (res?.success === false && res?.error) {
+                          setInstallStatus({ type: 'info', text: res.error })
+                          setTimeout(() => setInstallStatus(null), 5000)
+                        } else {
+                          onClose?.()
+                        }
                       }}
                       style={{
                         background: 'rgba(0, 212, 255, 0.12)',

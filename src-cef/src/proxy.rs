@@ -182,7 +182,7 @@ pub fn set_region(storage: &Storage, relay: &ProxyRelay, region: &str) -> Result
             "customProxy": "",
         });
         storage.update_settings(&patch).map_err(|e| e.to_string())?;
-        crate::tabs::debug_log("PROXY switched -> direct (zero restart)");
+        crate::log_line("PROXY switched -> direct (zero restart)");
         return Ok(serde_json::json!({
             "success": true,
             "mode": "direct",
@@ -206,7 +206,7 @@ pub fn set_region(storage: &Storage, relay: &ProxyRelay, region: &str) -> Result
         "customProxy": "",
     });
     storage.update_settings(&patch).map_err(|e| e.to_string())?;
-    crate::tabs::debug_log(&format!("PROXY switched -> {} ({}) zero restart", node.id, node.url));
+    crate::log_line(&format!("PROXY switched -> {} ({}) zero restart", node.id, node.url));
 
     Ok(serde_json::json!({
         "success": true,
@@ -233,7 +233,7 @@ pub fn set_custom_proxy(storage: &Storage, relay: &ProxyRelay, raw: &str) -> Res
         "proxyRegion": "custom",
     });
     storage.update_settings(&patch).map_err(|e| e.to_string())?;
-    crate::tabs::debug_log("PROXY switched -> custom (zero restart)");
+    crate::log_line("PROXY switched -> custom (zero restart)");
 
     Ok(serde_json::json!({
         "success": true,

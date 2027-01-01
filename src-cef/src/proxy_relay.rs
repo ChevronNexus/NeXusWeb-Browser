@@ -135,15 +135,15 @@ impl ProxyRelay {
         };
         let inner = self.inner.clone();
         let port = inner.port;
-        tauri::async_runtime::spawn(async move {
+        tokio::spawn(async move {
             let listener = match TcpListener::from_std(std_listener) {
                 Ok(l) => l,
                 Err(e) => {
-                    crate::tabs::debug_log(&format!("PROXY_RELAY bind error: {}", e));
+                    crate::log_line(&format!("PROXY_RELAY bind error: {}", e));
                     return;
                 }
             };
-            crate::tabs::debug_log(&format!("PROXY_RELAY listening on http://127.0.0.1:{}", port));
+            crate::log_line(&format!("PROXY_RELAY listening on http://127.0.0.1:{}", port));
             loop {
                 match listener.accept().await {
                     Ok((stream, _)) => {
@@ -157,13 +157,13 @@ impl ProxyRelay {
                                     && !msg.contains("broken pipe")
                                     && !msg.contains("aborted")
                                 {
-                                    crate::tabs::debug_log(&format!("PROXY_RELAY req err: {}", msg));
+                                    crate::log_line(&format!("PROXY_RELAY req err: {}", msg));
                                 }
                             }
                         });
                     }
                     Err(e) => {
-                        crate::tabs::debug_log(&format!("PROXY_RELAY accept err: {}", e));
+                        crate::log_line(&format!("PROXY_RELAY accept err: {}", e));
                         tokio::time::sleep(Duration::from_millis(50)).await;
                     }
                 }

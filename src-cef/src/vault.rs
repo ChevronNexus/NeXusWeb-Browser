@@ -296,6 +296,8 @@ pub fn export_json(storage: &Storage) -> Result<Value> {
     Ok(serde_json::json!({
         "success": true,
         "format": "json",
+        "mime": "application/json",
+        "filename": "nexusweb-vault-export.json",
         "data": serde_json::to_string_pretty(&items)?,
     }))
 }

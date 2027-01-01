@@ -225,26 +225,38 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
     },
     {
       version: 'Release V11.0.0',
-      title: 'Native Tauri 2 + Rust Core — Zero Electron, Low-RAM Engine & Exact NeXusWeb UI',
-      badge: 'Current Release',
-      highlight: true,
+      title: 'Rust + Tauri 2 Core — Native Host, SQLite WAL, Zero-Restart Relay & Private Den',
+      badge: 'Previous Major',
+      highlight: false,
       items: [
-        'Replaced Electron 28 + Node.js runtime with a native Rust Tauri 2 core (~8.4 MB binary, ~5.7 MB core RAM) keeping the exact NeXusWeb frameless UI.',
-        'Native multi-tab WebView2 child browser views (Chromium 159) in one shared browser environment with SQLite WAL storage for Bookmarks, History, Settings & Notes.',
-        'Automatic WebView2 Low-Memory Target (ICoreWebView2_19) on hidden tabs and idle shell UI, plus manual & auto Working-Set RAM compaction.',
-        'Cached child-PID telemetry eliminating full Windows process scans on every poll, plus resized 256px bundled UI logos (-92% asset weight).',
-        'Real LAN / STRICT / DEV mode filtering, ephemeral Private Den windows, encrypted DoH / custom proxy & live IP check, PTY Terminal, Port Manager, Vault, and offline TOTP SVG QR.',
+        'Replaced Electron 28 + Node.js with a native Rust + Tauri 2 host (~8.5 MB binary) preserving the exact NeXusWeb frameless UI.',
+        'Modern WebView2 compatibility fixing Google Sign-In (accounts.google.com) and Cloudflare Turnstile.',
+        'SQLite WAL local storage, zero-restart local Rust proxy relay, and enforced per-window Normal | LAN | Strict | Dev modes.',
+        'Isolated Private Den windows with VPN-only Control Center, native Windows Setup (/SILENT /UPDATE), and GitHub Releases updater.',
       ],
     },
     {
-      version: 'Roadmap V11.5.0',
-      title: 'Upcoming Next Milestone — VPN/Extensions, Reader & Cross-Platform',
-      badge: 'Planned',
+      version: 'Release V11.5.0',
+      title: 'Bundled Chromium 158 (CEF) + Rust Host — Zero Edge/WebView2, AdBlock, Extensions & BYO WireGuard',
+      badge: 'Current Release',
+      highlight: true,
+      items: [
+        'Bundled sandboxed Chromium 158 (CEF) + native Rust host with zero Microsoft Edge / WebView2 dependency and full Google Sign-In & Cloudflare Turnstile compatibility.',
+        'Built-in network + path AdBlock, YouTube Video Ad-Shield, Anti-Adblock Defuser, GPC/DNT headers, and live WebRTC IP-leak policy control.',
+        'CRX3/CRX2 Chrome Web Store & unpacked extension manager (including direct Add to Chrome hook), BYO WireGuard .conf tunnel manager, and zero-restart local Rust proxy relay.',
+        'True RAM-only Private Den windows (in-memory RequestContext, VPN-only Control Center, zero disk/SQLite writes).',
+        'Multi-tab BrowserViews, Split View, Reader View, Browser Task Manager, tab hibernation, PTY Terminal, Port Radar, Password Vault, and offline TOTP 2FA.',
+      ],
+    },
+    {
+      version: 'Roadmap V11.5.5',
+      title: 'Upcoming Release — macOS 13+ (Ventura+), Linux x64 & Cross-Platform Installers',
+      badge: 'Next Up',
       highlight: false,
       items: [
-        'WebView2 Extension Loader (AreBrowserExtensionsEnabled + unpacked / .crx sideloading).',
-        'Native Reader View script injection, Find-in-Page, screenshot capture, and NSIS installer packaging.',
-        'Linux & macOS 14+ (Sonoma+) cross-platform builds.',
+        'macOS 13+ (Ventura+) Apple Silicon (ARM64) & Intel .app/.dmg build powered by the unified CEF 158 + Rust host.',
+        'Linux x64 (.AppImage / .deb) and Windows /SILENT /UPDATE installer wrapping the CEF 158 bundle.',
+        'macOS Keychain integration, native window drag/traffic-light polish, and GitHub Actions CI matrix.',
       ],
     },
   ]
@@ -406,7 +418,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
                     borderColor: 'rgba(0, 212, 255, 0.3)',
                     background: 'rgba(0, 212, 255, 0.1)',
                   }}>
-                    NeXusWeb v11.0.0 (Tauri 2 + Rust + WebView2)
+                    NeXusWeb v11.5.0 (Bundled Chromium 158 CEF + Rust)
                   </span>
 
                   <a
@@ -500,19 +512,19 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
                     fontWeight: 700,
                     color: 'var(--green)',
                   }}>
-                    v11.0.0 Active
+                    v11.5.0 Active
                   </span>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                   {checkingUpdate
                     ? 'Checking NeXusWeb release channel...'
                     : updateStatus === 'latest'
-                      ? 'You are running NeXusWeb v11.0.0 (Tauri 2 + Rust + WebView2 159).'
+                      ? 'You are running NeXusWeb v11.5.0 (Bundled Chromium 158 CEF + Rust).'
                       : updateStatus === 'available'
                         ? 'New release found on GitHub! Open Settings to view details.'
                         : updateStatus === 'installing'
                           ? 'Opening release information...'
-                          : 'Next planned release: V11.5.0 (Proxy/VPN, Extensions, Reader View, Linux & macOS 14+).'}
+                          : 'You are running NeXusWeb v11.5.0 (Bundled Chromium 158 CEF + Rust).'}
                 </div>
               </div>
             </div>
@@ -531,7 +543,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               </button>
 
               <button
-                onClick={handleLaunchUpgrader}
+                onClick={handleCheckUpdate}
                 className="glass-btn glass-btn-primary"
                 style={{ fontSize: 12, padding: '7px 16px' }}
               >
@@ -851,7 +863,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
             </div>
           </div>
 
-          {/* 6. Complete Architecture & Prototype Evolution (V1 -> V11.0.0) */}
+          {/* 6. Complete Architecture & Prototype Evolution (V1 -> V11.5.0) */}
           <div className="glass-card" style={{
             padding: '20px',
             display: 'flex',
@@ -869,7 +881,7 @@ export default function AboutPanel({ onClose, onOpenShortcuts, onOpenSettings, o
               gap: 8,
             }}>
               <Sparkles size={14} style={{ color: 'var(--accent-primary)' }} />
-              <span>Architecture & Prototype Evolution (V1 → V11.0.0)</span>
+              <span>Architecture & Prototype Evolution (V1 → V11.5.0)</span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -286,7 +286,7 @@ export default function StatusBar({
             onError={e => e.currentTarget.style.display = 'none'}
           />
         )}
-        <span>{isPrivateDen ? 'NeXusWeb v11.0.0 • Private Den' : 'NeXusWeb v11.0.0'}</span>
+        <span>{isPrivateDen ? 'NeXusWeb v11.5.0 • Private Den' : 'NeXusWeb v11.5.0'}</span>
       </div>
 
       <div style={{ width: 1, height: 14, background: 'var(--border-subtle)' }} />

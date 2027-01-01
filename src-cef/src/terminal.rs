@@ -3,7 +3,6 @@ use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter};
 
 const MAX_TERMINALS: usize = 16;
 
@@ -23,7 +22,7 @@ impl TerminalManager {
         Self::default()
     }
 
-    pub fn create(&self, app: AppHandle, win_label: String, id: &str, cols: u16, rows: u16) -> Result<()> {
+    pub fn create(&self, win_id: i64, id: &str, cols: u16, rows: u16) -> Result<()> {
         let id = id.trim();
         if id.is_empty() {
             bail!("Terminal session id is required");
@@ -62,8 +61,8 @@ impl TerminalManager {
                     Ok(0) => break,
                     Ok(n) => {
                         let chunk = String::from_utf8_lossy(&buf[..n]).to_string();
-                        let _ = app.emit_to(
-                            &win_label,
+                        crate::state::emit_to_shell(
+                            win_id,
                             "nexus-terminal-data",
                             serde_json::json!({ "id": session_id, "data": chunk }),
                         );
@@ -71,8 +70,8 @@ impl TerminalManager {
                     Err(_) => break,
                 }
             }
-            let _ = app.emit_to(
-                &win_label,
+            crate::state::emit_to_shell(
+                win_id,
                 "nexus-terminal-exit",
                 serde_json::json!({ "id": session_id }),
             );

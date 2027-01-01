@@ -31,7 +31,8 @@ impl Storage {
     pub fn open_default() -> Result<Self> {
         let base = dirs::data_local_dir()
             .unwrap_or_else(|| PathBuf::from("."))
-            .join("NeXusWeb-V11-Tauri");
+            .join("ChevronNexus")
+            .join("NeXusWeb-V11.5");
         std::fs::create_dir_all(&base)
             .with_context(|| format!("Failed to create data directory {}", base.display()))?;
         let db_path = base.join("nexus.sqlite3");

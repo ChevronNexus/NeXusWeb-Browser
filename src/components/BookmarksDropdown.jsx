@@ -83,7 +83,7 @@ export default function BookmarksDropdown({
 
       if (url && url !== 'nexusweb://home') {
         const newBm = {
-          id: 'bm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          id: 'bm_' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()),
           title: title || url,
           url,
           favicon,
@@ -114,7 +114,7 @@ export default function BookmarksDropdown({
     }
 
     const newBm = {
-      id: 'bm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      id: 'bm_' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()),
       title: currentTab.title || currentTab.url,
       url: currentTab.url,
       favicon: currentTab.favicon || null,

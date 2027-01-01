@@ -10,6 +10,58 @@ import {
 
 const nexus = window.nexus
 
+const ALLOWED_DOCX_TAGS = new Set([
+  'P', 'BR', 'HR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+  'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 'SUB', 'SUP', 'SMALL', 'MARK', 'CODE', 'PRE', 'BLOCKQUOTE',
+  'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CAPTION', 'A', 'IMG', 'SPAN', 'DIV',
+])
+
+function sanitizeDocxHtml(rawHtml) {
+  try {
+    const parser = new DOMParser()
+    const doc = parser.parseFromString(String(rawHtml || ''), 'text/html')
+    const walk = (node) => {
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType === 1) {
+          if (!ALLOWED_DOCX_TAGS.has(child.tagName)) {
+            const frag = doc.createDocumentFragment()
+            walk(child)
+            while (child.firstChild) frag.appendChild(child.firstChild)
+            node.replaceChild(frag, child)
+            continue
+          }
+          for (const attr of Array.from(child.attributes)) {
+            const name = attr.name.toLowerCase()
+            const val = String(attr.value || '').trim()
+            if (child.tagName === 'A' && name === 'href') {
+              if (!/^https?:\/\//i.test(val) && !val.startsWith('#') && !/^mailto:/i.test(val)) {
+                child.removeAttribute(attr.name)
+              } else {
+                child.setAttribute('rel', 'noopener noreferrer')
+              }
+            } else if (child.tagName === 'IMG' && name === 'src') {
+              if (!/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(val)) {
+                child.removeAttribute(attr.name)
+              }
+            } else if ((child.tagName === 'TD' || child.tagName === 'TH') && (name === 'colspan' || name === 'rowspan')) {
+              if (!/^\d+$/.test(val)) child.removeAttribute(attr.name)
+            } else if (name !== 'alt' && name !== 'title') {
+              child.removeAttribute(attr.name)
+            }
+          }
+          walk(child)
+        } else if (child.nodeType === 8) {
+          node.removeChild(child)
+        }
+      }
+    }
+    walk(doc.body)
+    return doc.body.innerHTML
+  } catch (e) {
+    return '<p><em>Unable to sanitize document HTML.</em></p>'
+  }
+}
+
 export default function UniversalFileViewer({
   initialPath = null,
   initialBlob = null,
@@ -120,11 +172,15 @@ export default function UniversalFileViewer({
 
         if (arrayBuffer) {
           const result = await mammoth.convertToHtml({ arrayBuffer })
-          setDocHtml(result.value || '<p><em>Empty Word Document</em></p>')
+          setDocHtml(sanitizeDocxHtml(result.value || '<p><em>Empty Word Document</em></p>'))
         }
       } catch (docErr) {
         console.error('[UniversalFileViewer] Mammoth conversion error:', docErr)
-        setDocHtml(`<div style="color: #ef4444; padding: 20px;">Failed to parse Word document: ${docErr.message}</div>`)
+        const safeMsg = String(docErr?.message || 'Unknown error')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+        setDocHtml(`<div style="color: #ef4444; padding: 20px;">Failed to parse Word document: ${safeMsg}</div>`)
       }
     }
 

@@ -122,7 +122,7 @@ export default function MenuDrawer({
             color: isPrivateDen ? '#c084fc' : 'var(--accent-primary)',
             border: '1px solid var(--glass-border)'
           }}>
-            {isPrivateDen ? 'Private Den' : (mode ? `${mode} Mode` : 'V11.0.0')}
+            {isPrivateDen ? 'Private Den' : (mode ? `${mode} Mode` : 'V11.5.0')}
           </span>
         </div>
         <button

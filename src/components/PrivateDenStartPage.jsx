@@ -44,26 +44,26 @@ export default function PrivateDenStartPage({ onNavigate, onWipeAndExit }) {
   const privacyFeatures = [
     {
       icon: EyeOff,
-      title: 'Isolated Temp Profile',
-      desc: 'Runs in a dedicated temporary WebView2 data directory separate from your main browser profile.',
+      title: 'RAM-Only Context',
+      desc: 'Runs in an isolated in-memory Chromium 158 (CEF) RequestContext separate from your main browser profile.',
       color: '#c084fc',
     },
     {
       icon: Globe,
       title: 'Zero-Restart Relay',
-      desc: 'Opt-in third-party public relays route HTTP/HTTPS traffic with zero browser restart. BYO WireGuard lands in V11.5.',
+      desc: 'Opt-in third-party public relays & BYO WireGuard .conf profiles route traffic without leaving your window.',
       color: '#38bdf8',
     },
     {
       icon: Shield,
-      title: 'No History or Debug Logs',
-      desc: 'Private Den skips history, bookmarks, notes, settings writes, and debug URL logging.',
+      title: 'No History or Disk Writes',
+      desc: 'Private Den blocks history, bookmarks, notes, settings updates, downloads, and SQLite writes.',
       color: '#4ade80',
     },
     {
       icon: Trash2,
-      title: 'Wipe Temp Dir on Exit',
-      desc: 'Closing or wiping deletes the isolated temp profile directory with retry cleanup after WebView2 releases locks.',
+      title: 'Instant RAM Wipe on Exit',
+      desc: 'Closing or wiping drops the RAM-only RequestContext immediately — cookies, cache, and sessions vanish.',
       color: '#f87171',
     },
   ]
