@@ -44,6 +44,53 @@ export default function QuickToolsDrawer({
   })
   const [isConnecting, setIsConnecting] = useState(false)
   const [installedExtensions, setInstalledExtensions] = useState([])
+  const [wgStatus, setWgStatus] = useState({ installed: false, profiles: [], activeProfileId: null })
+  const [wgShowImport, setWgShowImport] = useState(false)
+  const [wgName, setWgName] = useState('')
+  const [wgConf, setWgConf] = useState('')
+
+  const fetchWgStatus = async () => {
+    try {
+      const st = await window.nexus?.wireguard?.status?.()
+      if (st) setWgStatus(st)
+    } catch (e) {}
+  }
+
+  const handleImportWg = async () => {
+    if (!wgConf.trim()) return
+    const res = await window.nexus?.wireguard?.importConfig?.(wgName.trim() || 'BYO Tunnel', wgConf)
+    if (res?.success) {
+      setWgName('')
+      setWgConf('')
+      setWgShowImport(false)
+      if (res.status) setWgStatus(res.status)
+      onToast?.('WireGuard profile imported (private key never exposed to UI)', 'success')
+    } else {
+      onToast?.(res?.error || 'Invalid WireGuard .conf', 'error')
+    }
+  }
+
+  const handleToggleWg = async (id, isActive) => {
+    const res = isActive
+      ? await window.nexus?.wireguard?.deactivate?.(id)
+      : await window.nexus?.wireguard?.activate?.(id)
+    if (res?.success) {
+      onToast?.(isActive ? 'WireGuard tunnel stopped' : 'WireGuard tunnel activated', 'success')
+      fetchWgStatus()
+    } else {
+      onToast?.(res?.error || 'WireGuard action failed', 'error')
+    }
+  }
+
+  const handleRemoveWg = async (id) => {
+    const res = await window.nexus?.wireguard?.removeConfig?.(id)
+    if (res?.success) {
+      onToast?.('WireGuard profile removed', 'info')
+      fetchWgStatus()
+    } else {
+      onToast?.(res?.error || 'Failed to remove profile', 'error')
+    }
+  }
 
   // Load installed extensions
   const fetchExtensions = async () => {
@@ -95,6 +142,7 @@ export default function QuickToolsDrawer({
       fetchExtensions()
     }
     fetchVpnConfig()
+    fetchWgStatus()
     handleCheckIp(false)
   }, [isPrivateDen])
 
@@ -354,7 +402,7 @@ export default function QuickToolsDrawer({
                   </span>
                 </div>
                 <div style={{ fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.35, marginBottom: 8 }}>
-                  VPN-only Control Center. Zero history, bookmarks, or debug URL logs. Temp browser data is deleted on exit. (In V11.0.0 WebView2 the local relay is shared across windows; V11.5 CEF isolates RAM-only contexts per window.)
+                  VPN-only Control Center. RAM-only CEF context — zero cookies, history, bookmarks, or disk cache written. Everything vaporizes when you close Private Den.
                 </div>
 
                 <button
@@ -592,6 +640,72 @@ export default function QuickToolsDrawer({
                       Reset
                     </button>
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* BYO WireGuard (.conf) Tunnels */}
+            <div className="glass-card" style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Lock size={12} style={{ color: 'var(--accent-primary)' }} />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>BYO WireGuard (.conf)</span>
+                </div>
+                <button
+                  onClick={() => setWgShowImport(!wgShowImport)}
+                  className="glass-btn"
+                  style={{ padding: '2px 7px', fontSize: 10, fontWeight: 700 }}
+                >
+                  {wgShowImport ? 'Hide' : '+ Import'}
+                </button>
+              </div>
+              <div style={{ fontSize: 9.5, color: 'var(--text-muted)', lineHeight: 1.35 }}>
+                {wgStatus.installed
+                  ? 'OS WireGuard client detected. Keys stay strictly on disk.'
+                  : 'Bring your own .conf. Install WireGuard from wireguard.com/install to activate tunnels.'}
+              </div>
+              {wgShowImport && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <input
+                    type="text"
+                    value={wgName}
+                    onChange={(e) => setWgName(e.target.value)}
+                    placeholder="Profile name (e.g. Home Lab)"
+                    style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border-dim)', background: 'var(--bg-hover)', color: 'var(--text-primary)', fontSize: 11 }}
+                  />
+                  <textarea
+                    value={wgConf}
+                    onChange={(e) => setWgConf(e.target.value)}
+                    placeholder="[Interface]&#10;PrivateKey = ...&#10;Address = 10.0.0.2/32&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = host:51820"
+                    rows={5}
+                    style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border-dim)', background: 'var(--bg-hover)', color: 'var(--text-primary)', fontSize: 10, fontFamily: 'var(--font-mono)', resize: 'vertical' }}
+                  />
+                  <button onClick={handleImportWg} className="glass-btn-primary" style={{ padding: '5px', fontSize: 11 }}>
+                    Save .conf Profile
+                  </button>
+                </div>
+              )}
+              {Array.isArray(wgStatus.profiles) && wgStatus.profiles.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  {wgStatus.profiles.map((prof) => {
+                    const active = wgStatus.activeProfileId === prof.id
+                    return (
+                      <div key={prof.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px', borderRadius: 6, background: 'var(--bg-hover)', border: '1px solid var(--glass-border)', gap: 6 }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>{prof.name}</div>
+                          <div style={{ fontSize: 9.5, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{prof.endpoint || prof.address}</div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          <button onClick={() => handleToggleWg(prof.id, active)} className="glass-btn" style={{ padding: '3px 7px', fontSize: 10 }}>
+                            {active ? 'Stop' : 'Connect'}
+                          </button>
+                          <button onClick={() => handleRemoveWg(prof.id)} className="glass-btn" style={{ padding: '3px 6px', fontSize: 10, color: 'var(--red)' }}>
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -1076,7 +1190,7 @@ export default function QuickToolsDrawer({
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Globe size={14} style={{ color: 'var(--accent-primary)' }} />
-                  <span>About NeXusWeb v11.0.0</span>
+                  <span>About NeXusWeb v11.5.0</span>
                 </div>
                 <ChevronRight size={13} color="var(--text-muted)" />
               </div>
