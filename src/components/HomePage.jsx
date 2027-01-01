@@ -253,7 +253,7 @@ export default function HomePage({
                   color: 'var(--text-primary)',
                 }}
               >
-                NeXusWeb <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-primary)', letterSpacing: '0.04em' }}>V11.0.0</span>
+                NeXusWeb <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-primary)', letterSpacing: '0.04em' }}>V11.5.0</span>
               </h1>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2 }}>
                 Sovereign Personal Computing & Local Infrastructure
