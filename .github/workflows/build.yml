@@ -1,15 +1,16 @@
-name: Build NeXusWeb V11.0.0
+name: Build NeXusWeb V11.5.0 (CEF 158 + Rust)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ v11.5 ]
+    tags: [ "v11.5.*" ]
   pull_request:
-    branches: [ main ]
+    branches: [ v11.5 ]
   workflow_dispatch:
 
 jobs:
   build-windows:
-    name: Build Windows x64 (V11.0.0)
+    name: Build & Test Windows x64 (V11.5.0)
     runs-on: windows-latest
 
     steps:
@@ -19,22 +20,53 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "20"
 
-      - name: Setup Rust Toolchain
+      - name: Setup Rust Toolchain (MSVC)
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
 
       - name: Install Frontend Dependencies
         run: npm install
 
-      - name: Build Vite Frontend
+      - name: Build Vite React UI
         run: npm run build
 
-      - name: Build Rust Core (Tauri 2)
-        run: cargo build --release --manifest-path src-tauri/Cargo.toml
+      - name: Cache CEF 158 SDK
+        uses: actions/cache@v4
+        with:
+          path: .cef-cache
+          key: cef-158.1.1-win64
 
-      - name: Upload V11.0.0 Binary Artifact
+      - name: Run Rust Unit Tests
+        working-directory: src-cef
+        env:
+          CEF_PATH: ${{ github.workspace }}/.cef-cache
+        run: cargo test --lib --target x86_64-pc-windows-msvc
+
+      - name: Build CEF 158 Rust Host (Release)
+        working-directory: src-cef
+        env:
+          CEF_PATH: ${{ github.workspace }}/.cef-cache
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Bundle & Strip Portable Windows Release
+        shell: pwsh
+        run: |
+          $out = "src-cef/target/x86_64-pc-windows-msvc/release"
+          Copy-Item "$out/bootstrap.exe" "$out/NeXusWeb-V11.5.exe" -Force
+          Copy-Item "$out/nexusweb_v11_5.dll" "$out/NeXusWeb-V11.5.dll" -Force
+          $manifest = Get-ChildItem "$env:USERPROFILE\.cargo\registry\src\*\cef-*\src\build_util\win\cef-app.exe.manifest" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($manifest) {
+            Copy-Item $manifest.FullName "$out/NeXusWeb-V11.5.exe.manifest" -Force
+          }
+          if (Test-Path "$out/dist") { Remove-Item "$out/dist" -Recurse -Force }
+          Copy-Item "dist" "$out/dist" -Recurse -Force
+          ./packaging/strip_release.ps1 -SourceDir $out -OutDir dist/NeXusWeb-V11.5-win32-x64
+
+      - name: Upload V11.5.0 Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NeXusWeb-V11.0.0-win32-x64
-          path: 'src-tauri/target/release/nexusweb-v11-tauri.exe'
+          name: NeXusWeb-V11.5.0-win32-x64
+          path: dist/NeXusWeb-V11.5-win32-x64
