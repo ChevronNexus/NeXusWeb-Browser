@@ -77,3 +77,7 @@ desktop.ini
 *.log
 *.dmp
 Crashpad/
+
+# CEF 158 Binary Cache
+cef-dist/
+.cef-cache/
