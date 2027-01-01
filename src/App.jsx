@@ -113,7 +113,7 @@ export default function App() {
 
   // ── Callbacks (Defined BEFORE Effects to prevent TDZ ReferenceErrors) ─────
   const addToast = useCallback((message, type = 'info') => {
-    const id = Date.now() + Math.random().toString(36).substr(2, 4)
+    const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())
     setToasts(prev => {
       if (prev.some(t => t.message === message)) return prev
       return [...prev.slice(-2), { id, message, type }]
@@ -433,10 +433,23 @@ export default function App() {
     nexus?.setReaderModeActive(showReaderMode)
   }, [showReaderMode])
 
-  // Synchronize Active Drawer / Settings state with Electron
+  // Synchronize Active Drawer / Settings state with CEF
   useEffect(() => {
     nexus?.setActiveDrawer(activePanel)
   }, [activePanel])
+
+  // Hide native tab overlays whenever modal overlays / palettes / menus are visible
+  useEffect(() => {
+    const anyOverlay = !!(
+      showWelcomeModal ||
+      showCommandPalette ||
+      contextMenu ||
+      interceptedDownload ||
+      fileViewerState?.isOpen ||
+      showFindBar
+    )
+    nexus?.setModesInfoOpen?.(anyOverlay)
+  }, [showWelcomeModal, showCommandPalette, contextMenu, interceptedDownload, fileViewerState?.isOpen, showFindBar])
 
   // Synchronize Bookmarks Bar state with Electron Viewport
   useEffect(() => {
@@ -612,6 +625,10 @@ export default function App() {
       if (message) addToast(message, 'error')
     })
 
+    const unbindExtInstalled = nexus.on.extInstalled?.(({ message }) => {
+      if (message) addToast(message, 'success')
+    })
+
     const unbindHome = nexus.on.showHome(() => {
       setCurrentUrl('nexusweb://home')
       setBookmarked(false)
@@ -627,10 +644,13 @@ export default function App() {
       if (tabId === activeTabIdRef.current) setZoomFactor(zf)
     })
 
-    const unbindDownload = nexus.downloads.onUpdate((item) => {
-      if (item.state === 'completed') {
-        addToast(`Downloaded: ${item.filename}`, 'success')
-      }
+    const unbindDownload = nexus.downloads.onUpdate((payload) => {
+      const items = Array.isArray(payload) ? payload : (payload ? [payload] : [])
+      items.forEach((item) => {
+        if (item?.state === 'completed') {
+          addToast(`Downloaded: ${item.filename}`, 'success')
+        }
+      })
     })
 
     const unbindIntercepted = nexus?.downloads?.onIntercepted?.((dlInfo) => {
@@ -708,6 +728,7 @@ export default function App() {
       unbindActive?.()
       unbindMode?.()
       unbindNavErr?.()
+      unbindExtInstalled?.()
       unbindHome?.()
       unbindSplit?.()
       unbindZoom?.()
