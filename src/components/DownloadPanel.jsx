@@ -53,15 +53,21 @@ export default function DownloadPanel({ onClose, onToast }) {
       if (Array.isArray(list)) setDownloads(list)
     })
 
-    const handleUpdate = (updatedItem) => {
+    const handleUpdate = (payload) => {
+      const items = Array.isArray(payload) ? payload : (payload ? [payload] : [])
+      if (items.length === 0) return
       setDownloads(prev => {
-        const idx = prev.findIndex(d => d.id === updatedItem.id)
-        if (idx !== -1) {
-          const next = [...prev]
-          next[idx] = updatedItem
-          return next
+        const next = [...prev]
+        for (const updatedItem of items) {
+          if (!updatedItem?.id) continue
+          const idx = next.findIndex(d => d.id === updatedItem.id)
+          if (idx !== -1) {
+            next[idx] = updatedItem
+          } else {
+            next.unshift(updatedItem)
+          }
         }
-        return [updatedItem, ...prev]
+        return next
       })
     }
 
