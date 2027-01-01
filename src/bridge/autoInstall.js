@@ -1,4 +1,4 @@
-import { installTauriNexusBridge } from './tauriNexus'
+import { installCefNexusBridge } from './cefNexus'
 
 // Must execute before App.jsx and lazy components capture `const nexus = window.nexus`
-installTauriNexusBridge()
+installCefNexusBridge()
